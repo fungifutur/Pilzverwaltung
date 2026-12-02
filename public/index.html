@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.92</title>
+<title>Pilzverwaltung Serverversion 1.5.93</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.92</h1>
+<h1>Pilzverwaltung – Version 1.5.93</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -169,6 +169,7 @@ nav button.top-link{font-weight:bold}
 <button onclick="show('dowels',this)">Dübel</button>
 <button onclick="show('syringes',this)">Spritzen</button>
 <button onclick="show('logs',this)">Holzstämme</button>
+<button onclick="show('subsimple',this); renderSubSimple()">Substratsäcke (Stückbestand)</button>
 <button onclick="show('salesbags',this); renderSimpleStock('microfilterbags')">Mikrofiltersäcke</button>
 <button onclick="show('rawmaterials',this); renderSimpleStock('rawmaterials')">Rohstoffe</button>
 <button onclick="show('labmaterials',this); renderSimpleStock('labmaterials')">Labormaterialien</button>
@@ -292,7 +293,7 @@ nav button.top-link{font-weight:bold}
 <div><label>Von</label><input id="salesFrom" type="date" data-nodefault oninput="renderSales()"></div>
 <div><label>Bis</label><input id="salesTo" type="date" data-nodefault oninput="renderSales()"></div>
 <div><label>Quelle</label><select id="salesSource" onchange="renderSales()"><option value="">alle Quellen</option><option value="woo">nur Webshop (WooCommerce, abgeschlossene Bestellungen)</option><option value="direkt">nur Direkt (Verkaufen-Knopf, Verkauf buchen, Statuswechsel)</option><option value="lager">nur Lager manuell ausgebucht</option></select></div>
-<div><label>Produkte anzeigen</label><select id="salesGroup" onchange="renderSales()"><option value="merged">Webshop und Direkt zusammen (eine Zeile pro Produkt)</option><option value="sep">getrennt nach Quelle (Webshop und Direkt je eine Zeile)</option></select></div>
+<div><label>Produkte anzeigen</label><select id="salesView" onchange="renderSales()"><option value="merged">Webshop und Direkt zusammen (eine Zeile pro Produkt)</option><option value="sep">getrennt nach Quelle (Webshop und Direkt je eine Zeile)</option></select></div>
 <div style="align-self:end"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="salesAllSkus" onchange="renderSales()"> Alle SKUs zeigen, auch ohne Verkäufe</label></div>
 <div><label>Bereich</label><select id="salesCat" onchange="renderSales()"></select></div>
 <div><label>Suche (Produkt, SKU)</label><input id="salesSearch" oninput="renderSales()" placeholder="z.B. Austern oder Heri_"></div>
@@ -308,8 +309,14 @@ nav button.top-link{font-weight:bold}
 <div class="card"><h3>Einzelne Verkäufe</h3><table><thead><tr><th>Datum</th><th>Quelle</th><th>Bereich</th><th>Produkt</th><th>SKU</th><th>Menge</th><th>Bezug</th></tr></thead><tbody id="salesRows"></tbody></table><p class="muted" id="salesMore"></p></div>
 </section>
 
+<section id="subsimple" class="section">
+<h2>Substratsäcke als einfacher Stückbestand</h2>
+<div class="card"><p class="muted">Pro SKU wählst du, ob der Bestand wie bisher aus einzelnen Säcken (Chargen) kommt oder als einfache Stückzahl geführt wird. Beim einfachen Stückbestand buchst du Zugänge und Abgänge von Hand, die Säcke in der Liste zählen für diese SKU dann nicht mehr. Webshop-Bestellungen und der WooCommerce-Bestand rechnen mit der Stückzahl.</p><div id="subSimpleRows"></div></div>
+</section>
+
 <section id="stats" class="section">
 <h2>Statistik</h2>
+<div class="card"><h3>Substrate im Durchwachsen</h3><p class="muted">Substratsäcke mit dem Status «am durchwachsen», nach Pilzart.</p><table><thead><tr><th>Pilzart</th><th>Anzahl</th><th>davon Test</th></tr></thead><tbody id="subGrowingRows"></tbody></table></div>
 <div class="card">
 <h3>Zeitraumfilter</h3>
 <div class="form">
@@ -422,8 +429,6 @@ nav button.top-link{font-weight:bold}
 </div>
 </div>
 <div class="card"><strong>Bestand pro Strain:</strong><br><span id="subSummary"></span></div>
-<div class="card"><h3>Substrate im Durchwachsen</h3><p class="muted">Substratsäcke mit dem Status «am durchwachsen», nach Pilzart.</p><table><thead><tr><th>Pilzart</th><th>Anzahl</th><th>davon Test</th></tr></thead><tbody id="subGrowingRows"></tbody></table></div>
-<div class="card"><h3>Substratsäcke als einfacher Stückbestand</h3><p class="muted">Pro SKU wählst du, ob der Bestand wie bisher aus einzelnen Säcken (Chargen) kommt oder als einfache Stückzahl geführt wird. Beim einfachen Stückbestand buchst du Zugänge und Abgänge von Hand, die Säcke in der Liste zählen für diese SKU dann nicht mehr. Webshop-Bestellungen und der WooCommerce-Bestand rechnen mit der Stückzahl.</p><div id="subSimpleRows"></div></div>
 <div class="card"><h3>Substratsäcke erzeugen</h3><div class="form"><div><label>Quelle Typ</label><select id="subSourceType" onchange="render(); renderProductionSkuOptions(true)"><option value="kb">Körnerbrut</option><option value="lc">Flüssigmyzel</option><option value="unknown">unbekannt</option></select></div><div id="subSourceWrap"><label>Quelle</label><select id="subSource" onchange="renderProductionSkuOptions(true)"></select></div><div id="subUnknownWrap" style="display:none"><label>Strain bei unbekannter Quelle</label><select id="subUnknownStrain" onchange="renderProductionSkuOptions(true)"></select><span class="muted">Bestehenden Strain wählen; dadurch bleiben SKU- und Mindestbestandszuordnung erhalten.</span></div><div><label>Substrat</label><select id="subMix"></select></div><div><label>SKU Substrat</label><select id="subSku"><option value="">von Quelle übernehmen / automatisch</option></select></div><div><label>Anzahl</label><input id="subCount" type="text" inputmode="numeric" pattern="[0-9]*" value="1"></div><div><label>Datum</label><input id="subDate" type="date"></div><div><label>Gewicht kg</label><input id="subWeight" type="number" value="3.4"></div><div><label>Wasser %</label><input id="subWater" type="number" value="62"></div><div><label>Verwendung</label><select id="subForTest"><option value="nein">normal</option><option value="ja">für Test markieren</option><option value="webshop">für Webshop herstellen</option></select></div><div><label>Testname (nur bei Test)</label><input id="subTestName" placeholder="z.B. Buche/Kleie 62%"></div><div><label>Testbeschreibung</label><input id="subTestDesc" placeholder="z.B. Variante, Ziel, Notizen"></div><div id="subKbUsageWrap"><label>Verwendung der Körnerbrut-Quelle</label><label style="display:flex;gap:8px;align-items:center"><input id="subSourceUsedUp" type="checkbox"> Quelle vollständig aufgebraucht → ins Archiv</label><span class="muted">Nicht markieren = Körnerbrut bleibt aktiv und erhält den Hinweis „Angebraucht“.</span></div></div><button class="primary" onclick="addSub()">Erzeugen</button><div id="subOrderHint" class="muted" style="margin-top:8px"></div></div>
 <div class="card">
 <h3>Massenbearbeitung Substratsäcke</h3>
@@ -4651,7 +4656,7 @@ function renderSales(){
   const umsatz=rows.reduce((a,r)=>a+(r.amount||0),0);
   setHTML('salesSummary',`<p><b>${sum(rows)}</b> Stück in <b>${rows.length}</b> Verkaufsvorgängen${umsatz?` · WooCommerce-Umsatz <b>CHF ${umsatz.toFixed(2)}</b>`:''}</p><table><thead><tr><th>Quelle</th><th>Menge</th><th>Vorgänge</th></tr></thead><tbody>${bySrc}</tbody></table>`);
   const group=(keyFn)=>{const m=new Map();rows.forEach(r=>{const k=keyFn(r);let g=m.get(k.key);if(!g){g={...k,qty:0,n:0,amount:0};m.set(k.key,g);}g.qty+=r.qty;g.n++;g.amount+=r.amount||0;});return [...m.values()];};
-  { const merged=(el('salesGroup')?.value||'merged')==='merged';
+  { const merged=(el('salesView')?.value||'merged')==='merged';
     const gp=new Map();
     rows.forEach(r=>{ const base=String(r.sku||r.product).toLowerCase(); const key=merged?base:base+'|'+r.source; let g=gp.get(key); if(!g){g={product:r.product,sku:r.sku,cat:r.cat,qty:0,n:0,amount:0,src:{}}; gp.set(key,g);} g.qty+=r.qty; g.n++; g.amount+=r.amount||0; g.src[r.source]=(g.src[r.source]||0)+r.qty; if((g.cat==='WooCommerce'||!g.cat)&&r.cat&&r.cat!=='WooCommerce') g.cat=r.cat; if(r.source==='direkt'&&r.product) g.product=r.product; });
     const srcTxt=g=>Object.keys(g.src).map(k=>(merged?SALES_SRC[k]+' '+g.src[k]:SALES_SRC[k])).join(' · ');
@@ -4681,7 +4686,7 @@ function renderSales(){
   setHTML('salesRows',sorted.slice(0,LIM).map(r=>`<tr><td>${fmt(r.date)}</td><td>${SALES_SRC[r.source]}</td><td>${esc(r.cat)}</td><td>${esc(r.product)}</td><td>${esc(r.sku||'–')}</td><td>${r.qty}</td><td>${esc(r.ref)}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">Keine Verkäufe.</td></tr>');
   setText('salesMore',sorted.length>LIM?`Es werden die neusten ${LIM} von ${sorted.length} Verkäufen angezeigt. Der CSV-Export enthält alle.`:'');
 }
-function clearSalesFilter(){ ['salesFrom','salesTo','salesSource','salesCat','salesSearch'].forEach(i=>{const n=el(i); if(n) n.value='';}); if(el('salesGroup')) el('salesGroup').value='merged'; if(el('salesAllSkus')) el('salesAllSkus').checked=false; renderSales(); }
+function clearSalesFilter(){ ['salesFrom','salesTo','salesSource','salesCat','salesSearch'].forEach(i=>{const n=el(i); if(n) n.value='';}); if(el('salesView')) el('salesView').value='merged'; if(el('salesAllSkus')) el('salesAllSkus').checked=false; renderSales(); }
 function salesCsv(){
   const {rows}=salesFiltered();
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
@@ -6965,7 +6970,7 @@ async function mergeMasterCodesPrompt(){
   renderAdmin();
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.92'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.93'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });

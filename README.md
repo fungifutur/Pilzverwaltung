@@ -1,3 +1,11 @@
+# Version 1.5.93 – Substrate im Durchwachsen in die Statistik, Stückbestand als eigener Reiter
+
+- Die Karte **«Substrate im Durchwachsen»** ist aus dem Reiter «Substratsäcke & Ernte» in den Reiter **Statistik** (Einstellungen → Statistik) umgezogen, ganz oben.
+- **«Substratsäcke als einfacher Stückbestand»** ist ein eigener Reiter im Menü **Verkauf → Substratsäcke (Stückbestand)**.
+- **Fehler behoben:** Die Auswahl «Produkte anzeigen» im Reiter Verkäufe (zusammen oder getrennt nach Quelle) hatte dieselbe interne Bezeichnung wie die Menügruppe «Verkauf» und liess sich deshalb nicht auswerten. Sie wirkt jetzt.
+
+Vorherige Version 1.5.92:
+
 # Version 1.5.92 – Verkäufe: Vergleich nach Umsatz
 
 - Beim **Vergleich nach Produktart** zeigen der **Balken** und der **Anteil** jetzt den **Umsatz (CHF)** statt der verkauften Menge. Die Menge steht weiterhin in der Tabelle. Der Umsatz ist nur bei WooCommerce-Bestellungen bekannt, direkt gebuchte Verkäufe haben keinen Preis.
