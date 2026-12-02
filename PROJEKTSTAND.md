@@ -1,3 +1,12 @@
+# Version 1.5.95 – Interne Bemerkungen bei Bestellungen abgesichert
+
+- **Bemerkung speichern** (Reiter Bestellungen) ist robuster: Der Server prüft, dass die zurückgegebene Bemerkung genau dem Eingegebenen entspricht, sonst erscheint eine klare Fehlermeldung. Nach dem Speichern zeigt der Knopf kurz «✓ Gespeichert».
+- Beim automatischen Neuzeichnen der Liste (z. B. wenn eine neue Bestellung eintrifft) bleiben **geöffnete Bestellungen offen** und **noch nicht gespeicherte Bemerkungen erhalten**.
+- Unsichtbare NUL-Zeichen in Bemerkungen (konnte Postgres nicht speichern) werden entfernt. Neuer Test mit Umlauten, Emoji, Zeilenumbruch und Anführungszeichen.
+- Hinweis: Die genaue Ursache des gemeldeten Fehlers konnte lokal nicht nachgestellt werden. Falls es weiter klemmt, bitte die Fehlermeldung (Meldungsfenster) notieren.
+
+Vorherige Version 1.5.94:
+
 # Version 1.5.94 – Standard-Substratmischung
 
 - Im Reiter **Substrate** gibt es neu pro Mischung den Knopf **«Als Standard»**. Die Standard-Mischung ist beim Erzeugen von Substratsäcken bereits vorgewählt (man kann sie dort trotzdem ändern). Es gibt immer nur eine Standard-Mischung.

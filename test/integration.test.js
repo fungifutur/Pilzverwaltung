@@ -48,7 +48,7 @@ const wooOrder = (id, status, items = [{ id: id * 10, name: 'Körnerbrut', sku: 
 });
 const until = async (fn, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('Zeitüberschreitung'); await new Promise(r => setTimeout(r, 100)); } };
 
-describe('Pilzverwaltung 1.5.94 gegen PostgreSQL', { skip }, () => {
+describe('Pilzverwaltung 1.5.95 gegen PostgreSQL', { skip }, () => {
   let server, serverLog = '', pg, db, wooServer, wooStock = {}, wooFail = false, wooOrdersProcessing = [];
   const A = new Browser('10.0.0.1');      // Hauptgerät
   const B = new Browser('10.0.0.2');      // zweites Gerät
@@ -319,6 +319,10 @@ describe('Pilzverwaltung 1.5.94 gegen PostgreSQL', { skip }, () => {
     const item = id => [{ id: id * 10, name: 'X', sku: 'NIX', quantity: 1, product_id: 0, variation_id: 0, total: '1' }];
     await webhook(wooOrder(7101, 'processing', item(7101)), 'order.created');   // bereits bekannte Bestellung
     await until(async () => (await db.query(`SELECT 1 FROM app_state WHERE data->'wooOrders' @> '[{"id":7101}]'`)).rows.length);
+    assert.equal((await A.req('POST', '/api/woo/order-internal-note', { body: { id: 7101, note: 'Meine Notiz' } })).status, 200);
+    const odd = await A.req('POST', '/api/woo/order-internal-note', { body: { id: 7101, note: 'Grüezi 🍄\nZeile 2\u0000 "Anführungszeichen" <b>' } });
+    assert.equal(odd.status, 200, odd.text);
+    assert.equal(odd.json.orders.find(o => o.id === 7101).internal_note, 'Grüezi 🍄\nZeile 2 "Anführungszeichen" <b>', 'Sonderzeichen und NUL-Zeichen werden sicher gespeichert');
     assert.equal((await A.req('POST', '/api/woo/order-internal-note', { body: { id: 7101, note: 'Meine Notiz' } })).status, 200);
     wooOrdersProcessing = [wooOrder(9001, 'processing', item(9001)), { ...wooOrder(7101, 'processing', item(7101)), date_modified: '2026-11-01T10:00:00' }];
     const r = await A.req('POST', '/api/woo/reconcile-orders?progressId=t1', { body: {} });

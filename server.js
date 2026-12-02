@@ -9,7 +9,7 @@ let QRCode = null;
 try { ({ Pool } = require('pg')); } catch (_) { Pool = null; }
 try { QRCode = require('qrcode'); } catch (_) { QRCode = null; }
 
-const APP_VERSION = '1.5.94';
+const APP_VERSION = '1.5.95';
 const PORT = Number(process.env.PORT || 3000);
 const wooReconcileProgress = new Map();
 
@@ -1928,7 +1928,7 @@ async function handleApi(req, res) {
     if (req.method !== 'POST') return sendJson(res,405,{error:'Nur POST erlaubt.'});
     try {
       const body=await readJson(req);
-      const note=String(body.note||'');
+      const note=String(body.note||'').replace(/\u0000/g,''); // NUL-Zeichen kann Postgres (JSONB) nicht speichern
       if(note.length>10000) return sendJson(res,400,{error:'Bemerkung ist zu lang (max. 10000 Zeichen).'});
       const out=await withStateLock(async()=>{
         const db=await readData();
