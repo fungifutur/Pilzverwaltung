@@ -1,3 +1,11 @@
+# Version 1.5.94 – Standard-Substratmischung
+
+- Im Reiter **Substrate** gibt es neu pro Mischung den Knopf **«Als Standard»**. Die Standard-Mischung ist beim Erzeugen von Substratsäcken bereits vorgewählt (man kann sie dort trotzdem ändern). Es gibt immer nur eine Standard-Mischung.
+- Die Nummern der Mischungen (MIX-0001, MIX-0002 …) lassen sich bewusst **nicht tauschen**: Bestehende Substratsäcke und Testgruppen verweisen über diese Nummer auf ihre Mischung und würden sonst unbemerkt eine andere Mischung bekommen.
+- **Fehler behoben:** Neue Mischungen bekamen die Nummer «Anzahl + 1». Nach dem Löschen einer Mischung konnte dadurch eine Nummer doppelt vergeben werden. Neu gilt: höchste bisher verwendete Nummer + 1 (auch Nummern, auf die noch Säcke zeigen).
+
+Vorherige Version 1.5.93:
+
 # Version 1.5.93 – Substrate im Durchwachsen in die Statistik, Stückbestand als eigener Reiter
 
 - Die Karte **«Substrate im Durchwachsen»** ist aus dem Reiter «Substratsäcke & Ernte» in den Reiter **Statistik** (Einstellungen → Statistik) umgezogen, ganz oben.

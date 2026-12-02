@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.93</title>
+<title>Pilzverwaltung Serverversion 1.5.94</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.93</h1>
+<h1>Pilzverwaltung – Version 1.5.94</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -429,7 +429,7 @@ nav button.top-link{font-weight:bold}
 </div>
 </div>
 <div class="card"><strong>Bestand pro Strain:</strong><br><span id="subSummary"></span></div>
-<div class="card"><h3>Substratsäcke erzeugen</h3><div class="form"><div><label>Quelle Typ</label><select id="subSourceType" onchange="render(); renderProductionSkuOptions(true)"><option value="kb">Körnerbrut</option><option value="lc">Flüssigmyzel</option><option value="unknown">unbekannt</option></select></div><div id="subSourceWrap"><label>Quelle</label><select id="subSource" onchange="renderProductionSkuOptions(true)"></select></div><div id="subUnknownWrap" style="display:none"><label>Strain bei unbekannter Quelle</label><select id="subUnknownStrain" onchange="renderProductionSkuOptions(true)"></select><span class="muted">Bestehenden Strain wählen; dadurch bleiben SKU- und Mindestbestandszuordnung erhalten.</span></div><div><label>Substrat</label><select id="subMix"></select></div><div><label>SKU Substrat</label><select id="subSku"><option value="">von Quelle übernehmen / automatisch</option></select></div><div><label>Anzahl</label><input id="subCount" type="text" inputmode="numeric" pattern="[0-9]*" value="1"></div><div><label>Datum</label><input id="subDate" type="date"></div><div><label>Gewicht kg</label><input id="subWeight" type="number" value="3.4"></div><div><label>Wasser %</label><input id="subWater" type="number" value="62"></div><div><label>Verwendung</label><select id="subForTest"><option value="nein">normal</option><option value="ja">für Test markieren</option><option value="webshop">für Webshop herstellen</option></select></div><div><label>Testname (nur bei Test)</label><input id="subTestName" placeholder="z.B. Buche/Kleie 62%"></div><div><label>Testbeschreibung</label><input id="subTestDesc" placeholder="z.B. Variante, Ziel, Notizen"></div><div id="subKbUsageWrap"><label>Verwendung der Körnerbrut-Quelle</label><label style="display:flex;gap:8px;align-items:center"><input id="subSourceUsedUp" type="checkbox"> Quelle vollständig aufgebraucht → ins Archiv</label><span class="muted">Nicht markieren = Körnerbrut bleibt aktiv und erhält den Hinweis „Angebraucht“.</span></div></div><button class="primary" onclick="addSub()">Erzeugen</button><div id="subOrderHint" class="muted" style="margin-top:8px"></div></div>
+<div class="card"><h3>Substratsäcke erzeugen</h3><div class="form"><div><label>Quelle Typ</label><select id="subSourceType" onchange="render(); renderProductionSkuOptions(true)"><option value="kb">Körnerbrut</option><option value="lc">Flüssigmyzel</option><option value="unknown">unbekannt</option></select></div><div id="subSourceWrap"><label>Quelle</label><select id="subSource" onchange="renderProductionSkuOptions(true)"></select></div><div id="subUnknownWrap" style="display:none"><label>Strain bei unbekannter Quelle</label><select id="subUnknownStrain" onchange="renderProductionSkuOptions(true)"></select><span class="muted">Bestehenden Strain wählen; dadurch bleiben SKU- und Mindestbestandszuordnung erhalten.</span></div><div><label>Substrat</label><select id="subMix" onchange="this.dataset.touched='1'"></select></div><div><label>SKU Substrat</label><select id="subSku"><option value="">von Quelle übernehmen / automatisch</option></select></div><div><label>Anzahl</label><input id="subCount" type="text" inputmode="numeric" pattern="[0-9]*" value="1"></div><div><label>Datum</label><input id="subDate" type="date"></div><div><label>Gewicht kg</label><input id="subWeight" type="number" value="3.4"></div><div><label>Wasser %</label><input id="subWater" type="number" value="62"></div><div><label>Verwendung</label><select id="subForTest"><option value="nein">normal</option><option value="ja">für Test markieren</option><option value="webshop">für Webshop herstellen</option></select></div><div><label>Testname (nur bei Test)</label><input id="subTestName" placeholder="z.B. Buche/Kleie 62%"></div><div><label>Testbeschreibung</label><input id="subTestDesc" placeholder="z.B. Variante, Ziel, Notizen"></div><div id="subKbUsageWrap"><label>Verwendung der Körnerbrut-Quelle</label><label style="display:flex;gap:8px;align-items:center"><input id="subSourceUsedUp" type="checkbox"> Quelle vollständig aufgebraucht → ins Archiv</label><span class="muted">Nicht markieren = Körnerbrut bleibt aktiv und erhält den Hinweis „Angebraucht“.</span></div></div><button class="primary" onclick="addSub()">Erzeugen</button><div id="subOrderHint" class="muted" style="margin-top:8px"></div></div>
 <div class="card">
 <h3>Massenbearbeitung Substratsäcke</h3>
 <p class="muted">Wähle unten mehrere Substratsäcke aus und setze den Status gesammelt.</p>
@@ -458,7 +458,7 @@ nav button.top-link{font-weight:bold}
 <section id="mix" class="section">
 <h2>Substrate</h2>
 <div class="card"><h3>Neue Mischung</h3><div class="form"><div><label>Name</label><input id="mixName"></div><div><label>Grundstoffe</label><input id="mixIng"></div><div><label>Wasser %</label><input id="mixWater" type="number" value="62"></div></div><button class="primary" onclick="addMix()">Speichern</button></div>
-<div class="card"><table><thead><tr><th>ID</th><th>Name</th><th>Grundstoffe</th><th>Wasser</th><th>Aktion</th></tr></thead><tbody id="mixRows"></tbody></table></div>
+<div class="card"><table><thead><tr><th>ID</th><th>Name</th><th>Grundstoffe</th><th>Wasser</th><th>Standard</th><th>Aktion</th></tr></thead><tbody id="mixRows"></tbody></table></div>
 </section>
 
 <section id="lager" class="section">
@@ -3626,7 +3626,7 @@ setHTML('lcRows', applyViewFilter('lc', activeItems(db.lc)).map(x=>`<tr>
 setHTML('kbRows', applyViewFilter('kb', activeItems(db.kb)).map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.sku||'–')}</td><td>${esc(x.strain)}</td><td>${kbOriginMasterText(x)}</td><td>${esc(sourceCompact('kb',x))}</td><td>${esc(x.size || '–')}</td><td>${ageDays(x.date)} Tage</td><td>${badge(x.status)}${sourceUsageBadge(x)}</td><td><button class="secondary" onclick="editItem('kb','${x.id}')">Bearbeiten</button> <button class="secondary" onclick="showHistory('kb','${x.id}')">Historie</button> <button class="secondary" onclick="printOneLabel('kb','${x.id}')">Etikett</button> <button class="secondary" onclick="st('kb','${x.id}','im Kühlschrank')">Kühlschrank</button> <button class="secondary" onclick="markInoculatedUsed('kb','${x.id}')">beimpft → Archiv</button> <button class="secondary" onclick="st('kb','${x.id}','kontaminiert')">Konti</button></td></tr>`).join(''));
 
 // Substrate
-setHTML('mixRows', db.mix.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.ing)}</td><td>${esc(x.water)}%</td><td><button class="secondary" onclick="editItem('mix','${x.id}')">Bearbeiten</button> <button class="secondary" onclick="deleteMix('${x.id}')">Löschen</button></td></tr>`).join(''));
+setHTML('mixRows', db.mix.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.ing)}</td><td>${esc(x.water)}%</td><td>${x.isDefault?'<span class="badge ok">Standard</span>':`<button class="secondary" onclick="setDefaultMix('${x.id}')">Als Standard</button>`}</td><td><button class="secondary" onclick="editItem('mix','${x.id}')">Bearbeiten</button> <button class="secondary" onclick="deleteMix('${x.id}')">Löschen</button></td></tr>`).join(''));
 
 // Substratsäcke
 let currentSubDate = el('subDateFilter')?.value || '';
@@ -3781,6 +3781,7 @@ if(subType==='unknown'){
   setOptions('subSource', opts(readyItems('kb',db.kb),x=>x.id+' – '+x.strain+' ('+x.status+')'+(x.anbruch?' – ⚠ Angebraucht':'')));
 }
 setOptions('subMix', opts(db.mix,x=>x.id+' – '+x.name));
+{ const dm=(db.mix||[]).find(m=>m.isDefault), sm=el('subMix'); if(dm&&sm&&!sm.dataset.touched&&sm.value!==dm.id&&[...sm.options].some(o=>o.value===dm.id)) sm.value=dm.id; }
 
 // Dübel und Spritzen
 setOptions('duebKb', opts(readyItems('kb',db.kb),x=>x.id+' – '+x.strain+' ('+x.status+')'+(x.anbruch?' – ⚠ Angebraucht':'')));
@@ -4259,7 +4260,16 @@ function addHarvest(){
   if(harvWeight.value)db.harv.push({sub:s.id,no:harvNo.value,date:harvDate.value||today(),weight:+harvWeight.value});
   save(harvWeight.value?'Ernte erstellt':'')
 }
-function addMix(){db.mix.push({id:'MIX-'+String(db.mix.length+1).padStart(4,'0'),name:mixName.value,ing:mixIng.value,water:+mixWater.value});save('Substrat erstellt')}
+function addMix(){
+  // Neue Nummer = höchste bisher vergebene + 1 (auch gelöschte Mischungen, auf die Säcke noch zeigen, werden nicht wiederverwendet)
+  const ids=[...(db.mix||[]).map(m=>m.id),...(db.sub||[]).map(x=>x.mix),...(db.testGroups||[]).map(t=>t.mix)];
+  let max=0; ids.forEach(i=>{const m=/^MIX-(\d+)$/.exec(String(i||'')); if(m) max=Math.max(max,parseInt(m[1],10));});
+  db.mix.push({id:'MIX-'+String(max+1).padStart(4,'0'),name:mixName.value,ing:mixIng.value,water:+mixWater.value});save('Substrat erstellt')}
+async function setDefaultMix(id){
+  (db.mix||[]).forEach(m=>{ if(m.id===id) m.isDefault=true; else delete m.isDefault; });
+  const sm=el('subMix'); if(sm) delete sm.dataset.touched;
+  await save('Standard-Mischung gesetzt'); render();
+}
 function addBucket(){
 if(!db.buckets)db.buckets=[];
 const bTypeRaw=(el('bucketType')?.value||'');
@@ -6970,7 +6980,7 @@ async function mergeMasterCodesPrompt(){
   renderAdmin();
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.93'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.94'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
