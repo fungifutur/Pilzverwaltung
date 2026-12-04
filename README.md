@@ -1,3 +1,13 @@
+# Version 1.5.96 – Neuer Reiter «Protokoll»
+
+- Im Menü steht unter **Aufgaben** neu der Reiter **Protokoll** (ohne Anbindung an WooCommerce) für Beobachtungen und Änderungen, z. B. «Veränderung am Klimagerät» oder «Igelstachelbart wächst schlecht».
+- **Eintrag:** Datum, ein oder mehrere **Themen** (frei festlegbar unter «Themen verwalten», z. B. «Probleme Igelstachelbart-Fruchtung») und ein freier Text. Einträge lassen sich bearbeiten und löschen. Themen lassen sich umbenennen (gilt auch für bestehende Einträge) oder entfernen (Einträge behalten ihr Thema).
+- **Anzeige:** nach Datum oder **gebündelt nach Thema**; Filter nach Zeitraum, Thema und Stichwort.
+- **Export:** Knopf **«Als Excel exportieren (.xlsx)»** (exportiert genau die gefilterte Ansicht; nach Datum: Datum/Themen/Eintrag, gebündelt: Thema/Datum/Eintrag) und **«Tabelle kopieren»** zum direkten Einfügen in einen Chat oder in Excel.
+- Technik: neue Sammlungen `protocolTopics` und `protocolEntries` im normalen Datenbestand (werden wie alle Browserdaten gespeichert und gesichert); die Excel-Datei wird ohne Zusatzbibliothek im Browser erzeugt.
+
+Vorherige Version 1.5.95:
+
 # Version 1.5.95 – Interne Bemerkungen bei Bestellungen abgesichert
 
 - **Bemerkung speichern** (Reiter Bestellungen) ist robuster: Der Server prüft, dass die zurückgegebene Bemerkung genau dem Eingegebenen entspricht, sonst erscheint eine klare Fehlermeldung. Nach dem Speichern zeigt der Knopf kurz «✓ Gespeichert».

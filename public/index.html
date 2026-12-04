@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.95</title>
+<title>Pilzverwaltung Serverversion 1.5.96</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.95</h1>
+<h1>Pilzverwaltung – Version 1.5.96</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -147,6 +147,7 @@ nav button.top-link{font-weight:bold}
 <button class="top-link" onclick="show('quickscan',this); startQuickScanner()">QR Schnellscanner</button>
 <button class="top-link" onclick="show('tasks',this); renderTaskCenter()">Aufgaben</button>
 <button class="top-link" onclick="show('createTask',this); renderPersonalTasks()">Aufgabe erstellen</button>
+<button class="top-link" onclick="show('protocol',this); renderProtocol()">Protokoll</button>
 <button class="nav-group-title" onclick="toggleNavGroup('culturesGroup')">▶ Kulturen</button>
 <div id="culturesGroup" class="nav-group">
 <button onclick="show('dk',this)">Dauerkulturen</button>
@@ -257,6 +258,35 @@ nav button.top-link{font-weight:bold}
 <p class="muted">Hier werden Fehlmengen aus Mindestbeständen und deine unabhängigen Teamaufgaben angezeigt. Die Aufgaben sind nach Bereich gebündelt; Bereiche ohne Fehlmenge werden nicht aufgeführt.</p>
 <div class="card"><h3>Aufgabenblatt drucken</h3><p class="muted">Wähle die Bereiche aus, die auf dem Produktionsblatt erscheinen sollen.</p><div id="taskPrintAreas" class="form"></div><div id="personalTaskPrintChoice"></div><button class="secondary" onclick="selectAllTaskPrintAreas(true)">Alle auswählen</button> <button class="secondary" onclick="selectAllTaskPrintAreas(false)">Keine</button> <button class="primary" onclick="printSelectedTasks()">Aufgabenblatt drucken</button> <button class="secondary" onclick="exportRestockList()">Nachbestellliste Excel</button></div>
 <div id="taskCenter"></div><div id="personalTasksInOverview"></div>
+</section>
+
+<section id="protocol" class="section">
+<h2>Protokoll</h2>
+<p class="muted">Freies Protokoll für Beobachtungen und Änderungen (z. B. «Veränderung am Klimagerät», «Igelstachelbart wächst schlecht»). Kein Bezug zu WooCommerce. Am Ende lässt sich alles als Excel exportieren.</p>
+<div class="card"><h3 id="protFormTitle">Neuer Eintrag</h3>
+<div class="form"><div><label>Datum</label><input id="protDate" type="date"></div></div>
+<label>Themen (mehrere möglich)</label>
+<div id="protTopicChoice" style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px"></div>
+<label>Eintrag</label>
+<textarea id="protText" rows="4" placeholder="z. B. Temperatur im Fruchtungsraum um 2 °C gesenkt; Igelstachelbart wächst schlecht …"></textarea>
+<button class="primary" id="protSaveBtn" onclick="saveProtocolEntry()">Eintrag speichern</button> <button class="secondary" id="protCancelBtn" style="display:none" onclick="resetProtocolForm()">Abbrechen</button>
+</div>
+<div class="card"><h3>Themen verwalten</h3>
+<p class="muted">Eigene Themen festlegen, z. B. «Probleme Igelstachelbart-Fruchtung». Beim Löschen eines Themas bleiben bestehende Einträge unverändert.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="protNewTopic" placeholder="Neues Thema" style="flex:1;min-width:200px;margin:0" onkeydown="if(event.key==='Enter')addProtocolTopic()"><button class="secondary" onclick="addProtocolTopic()">Thema hinzufügen</button></div>
+<div id="protTopicList" style="margin-top:10px"></div>
+</div>
+<div class="card"><h3>Einträge</h3>
+<div class="form">
+<div><label>Von</label><input id="protFrom" type="date" data-nodefault oninput="renderProtocolList()"></div>
+<div><label>Bis</label><input id="protTo" type="date" data-nodefault oninput="renderProtocolList()"></div>
+<div><label>Thema</label><select id="protFilterTopic" onchange="renderProtocolList()"></select></div>
+<div><label>Anzeige</label><select id="protView" onchange="renderProtocolList()"><option value="date">Nach Datum</option><option value="topic">Gebündelt nach Thema</option></select></div>
+<div><label>Suche im Text</label><input id="protSearch" oninput="renderProtocolList()" placeholder="Stichwort"></div>
+</div>
+<div style="margin:8px 0"><button class="primary" onclick="exportProtocolXlsx()">Als Excel exportieren (.xlsx)</button> <button class="secondary" onclick="copyProtocolTable()">Tabelle kopieren</button> <span id="protExportInfo" class="muted"></span></div>
+<div id="protList"></div>
+</div>
 </section>
 
 <section id="testsubs" class="section">
@@ -1176,7 +1206,7 @@ async function ensureLogin(){
 }
 const demo={dk:[{id:'DK-2022-0017',strain:'Ganoderma sp.',type:'wild',source:'Wildklon',date:'2022-01-10',count:2,status:'fertig durchwachsen',place:'Zürichsee',coords:'47.35, 8.55',wood:'Buche'},{id:'DK-2026-0001',strain:'Pleurotus ostreatus',type:'gekauft',source:'Mycelia',date:'2026-05-12',count:4,status:'fertig durchwachsen'}],petri:[{id:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',date:'2026-05-02',status:'durchwachsen'}],lc:[{id:'LC-2026-0001',sourceType:'petri',sourceId:'PET-2026-0031',petri:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',date:'2026-05-06',volume:500,status:'fertig durchwachsen'}],kb:[{id:'KB-2026-0104',lc:'LC-2026-0001',petri:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',date:'2026-05-08',status:'im Kühlschrank'}],mix:[{id:'MIX-0001',name:'Buche + Kleie',ing:'Buchenspäne, Kleie, Wasser',water:62}],sub:[{id:'SUB-2026-0104-001',kb:'KB-2026-0104',petri:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',mix:'MIX-0001',sourceType:'kb',sourceId:'KB-2026-0104',status:'am durchwachsen',date:'2026-05-19',weight:5.8,water:62}],harv:[],buckets:[{id:'EIM-2026-0001',product:'Ganoderma getrocknet',date:'2026-05-20',qty:1000,unit:'g',status:'lagernd',note:'Test-Eimer'}],lots:[],goods:[],logs:[],archive:[],minStocks:[],testGroups:[],masterCultures:[],masterCounters:{}};
 let db=JSON.parse(JSON.stringify(demo));
-['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
+['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','protocolTopics','protocolEntries'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
 if(!db.masterCounters || typeof db.masterCounters !== 'object' || Array.isArray(db.masterCounters)) db.masterCounters={};
 if(!db.skuDefaultLocations || typeof db.skuDefaultLocations!=='object' || Array.isArray(db.skuDefaultLocations)) db.skuDefaultLocations={};
 async function loadServerData(){
@@ -1212,7 +1242,7 @@ async function pollLiveUpdates(){
     db=fresh;
     DATA_VERSION=r.headers.get('X-Data-Version')||DATA_VERSION;
     await refreshServerStock();
-    ['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
+    ['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','protocolTopics','protocolEntries'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
     if(!db.masterCounters || typeof db.masterCounters !== 'object' || Array.isArray(db.masterCounters)) db.masterCounters={};
     LIVE_UPDATED_AT=next;
     ensureWooSyncSettings(); ensureCatalogState(); normalizeWarningSettings();
@@ -1230,7 +1260,7 @@ async function pollLiveUpdates(){
   finally{ LIVE_POLL_BUSY=false; }
 }
 function startLiveUpdates(){ setInterval(pollLiveUpdates,5000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') pollLiveUpdates(); }); }
-const DB_ARRAY_KEYS=['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','contamDismissed'];
+const DB_ARRAY_KEYS=['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','contamDismissed','protocolTopics','protocolEntries'];
 // Speichert den ganzen Datenbestand. Der Server prüft den mitgesendeten Datenstand (409 bei veraltetem Stand)
 // und verlangt für Massenlöschungen (Reset) das Admin-Passwort (403 ADMIN_CONFIRM_REQUIRED).
 // Bestellungen, Reservierungen und Sync-Protokoll gehören dem Server (er ersetzt sie beim Speichern ohnehin); sie werden nicht mehr hochgeladen. Das spart pro Speichern rund 1 MB.
@@ -1306,7 +1336,7 @@ async function initApp(){
   await loadServerData();
   const split1000Changed=normalize1000DowelPacks();
   if(split1000Changed) await save();
-  ['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
+  ['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','protocolTopics','protocolEntries'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
   if(!db.masterCounters || typeof db.masterCounters !== 'object' || Array.isArray(db.masterCounters)) db.masterCounters={};
   ensureWooSyncSettings();
   ensureCatalogState();
@@ -1955,7 +1985,7 @@ function dedupeLocalProductCatalog(){
 }
 
 function ensureCatalogState(){
-  ['productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
+  ['productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','protocolTopics','protocolEntries'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
   const defs=[['Ppul_Kör_150g','Lungenseitling Körnerbrut 150 g','kb','batch'],['Ppul_Kör_600g','Lungenseitling Körnerbrut 600 g','kb','batch'],['Ppul_Kör_1000g','Lungenseitling Körnerbrut 1000 g','kb','batch'],['INT_Stroh_500g','Strohpellets 500 g','rawmaterials','simple'],['INT_Stroh_2000g','Strohpellets 2000 g','rawmaterials','simple'],['INT_Stroh_3500g','Strohpellets 3500 g','rawmaterials','simple'],['INT_Nadelholz_500g','Nadelholzpellets 500 g','rawmaterials','simple'],['INT_Nadelholz_2000g','Nadelholzpellets 2000 g','rawmaterials','simple'],['INT_Nadelholz_3500g','Nadelholzpellets 3500 g','rawmaterials','simple']];
   defs.forEach(([sku,name,area,stockMode])=>{if(!db.productCatalog.some(p=>String(p.sku||'').toLowerCase()===String(sku).toLowerCase()))db.productCatalog.push({id:'INT-'+sku,sku,name,area,stockMode,qty:0,active:true,syncActive:false,internalOnly:true});});
   dedupeLocalProductCatalog();
@@ -6991,7 +7021,163 @@ async function mergeMasterCodesPrompt(){
   renderAdmin();
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.95'; }
+
+// ===== Protokoll (Beobachtungen/Änderungen, ohne WooCommerce) =====
+let protEditId=null;
+function protEnsure(){ if(!Array.isArray(db.protocolTopics))db.protocolTopics=[]; if(!Array.isArray(db.protocolEntries))db.protocolEntries=[]; }
+function protNewId(){ return 'PR-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function protChecked(){ return [...document.querySelectorAll('#protTopicChoice input:checked')].map(i=>i.value); }
+function renderProtocol(){
+  protEnsure();
+  const d=el('protDate'); if(d&&!d.value) d.value=today();
+  renderProtocolTopics();
+  renderProtocolList();
+}
+function renderProtocolTopics(selected){
+  protEnsure();
+  const keep=selected||protChecked();
+  const topics=db.protocolTopics.slice().sort((a,b)=>a.localeCompare(b,'de'));
+  setHTML('protTopicChoice',topics.length?topics.map((t,i)=>`<label style="display:inline-flex;gap:6px;align-items:center;margin:0;padding:6px 10px;border:1px solid #cfd8d2;border-radius:999px;background:#fff;cursor:pointer"><input type="checkbox" value="${escHtml(t)}" style="width:auto;margin:0"${keep.includes(t)?' checked':''}>${escHtml(t)}</label>`).join(''):'<span class="muted">Noch keine Themen – unten bei «Themen verwalten» anlegen. Ein Eintrag ist auch ohne Thema möglich.</span>');
+  setHTML('protTopicList',topics.length?topics.map(t=>{const n=db.protocolEntries.filter(e=>(e.topics||[]).includes(t)).length;return `<span class="badge" style="margin:3px 6px 3px 0">${escHtml(t)} · ${n} <a href="#" onclick="renameProtocolTopic(${escHtml(JSON.stringify(JSON.stringify(t)))});return false" title="Umbenennen">✎</a> <a href="#" onclick="deleteProtocolTopic(${escHtml(JSON.stringify(JSON.stringify(t)))});return false" title="Löschen">✕</a></span>`}).join(''):'<span class="muted">–</span>');
+  const f=el('protFilterTopic'); if(f){ const cur=f.value; f.innerHTML='<option value="">Alle Themen</option><option value="__none">Ohne Thema</option>'+topics.map(t=>`<option value="${escHtml(t)}">${escHtml(t)}</option>`).join(''); if([...f.options].some(o=>o.value===cur))f.value=cur; }
+}
+async function addProtocolTopic(){
+  protEnsure();
+  const inp=el('protNewTopic'); const name=String(inp.value||'').trim().replace(/\s+/g,' ');
+  if(!name) return;
+  if(db.protocolTopics.some(t=>t.toLowerCase()===name.toLowerCase())) return alert('Dieses Thema gibt es schon.');
+  const sel=protChecked();
+  db.protocolTopics.push(name); inp.value='';
+  renderProtocolTopics(sel.concat(name));
+  await save('Thema gespeichert.');
+}
+async function renameProtocolTopic(name){
+  protEnsure(); name=JSON.parse(name);
+  const nn=String(prompt('Neuer Name für das Thema:',name)||'').trim().replace(/\s+/g,' ');
+  if(!nn||nn===name) return;
+  if(db.protocolTopics.some(t=>t!==name&&t.toLowerCase()===nn.toLowerCase())) return alert('Dieses Thema gibt es schon.');
+  db.protocolTopics=db.protocolTopics.map(t=>t===name?nn:t);
+  db.protocolEntries.forEach(e=>{ if((e.topics||[]).includes(name)) e.topics=[...new Set(e.topics.map(t=>t===name?nn:t))]; });
+  renderProtocol(); await save('Thema umbenannt.');
+}
+async function deleteProtocolTopic(name){
+  protEnsure(); name=JSON.parse(name);
+  if(!confirm('Thema «'+name+'» aus der Auswahl entfernen? Bestehende Einträge behalten ihren Text und ihr Thema.')) return;
+  db.protocolTopics=db.protocolTopics.filter(t=>t!==name);
+  renderProtocolTopics(); renderProtocolList(); await save('Thema entfernt.');
+}
+function resetProtocolForm(){
+  protEditId=null;
+  el('protText').value=''; el('protDate').value=today();
+  document.querySelectorAll('#protTopicChoice input').forEach(i=>i.checked=false);
+  setText('protFormTitle','Neuer Eintrag'); setText('protSaveBtn','Eintrag speichern'); el('protCancelBtn').style.display='none';
+}
+async function saveProtocolEntry(){
+  protEnsure();
+  const date=el('protDate').value, text=String(el('protText').value||'').trim(), topics=protChecked();
+  if(!date) return alert('Bitte ein Datum wählen.');
+  if(!text&&!topics.length) return alert('Bitte einen Text eingeben oder mindestens ein Thema wählen.');
+  if(protEditId){
+    const e=db.protocolEntries.find(x=>x.id===protEditId);
+    if(e){ e.date=date; e.text=text; e.topics=topics; e.updated=new Date().toISOString(); }
+  } else db.protocolEntries.push({id:protNewId(),date,text,topics,created:new Date().toISOString()});
+  const wasEdit=!!protEditId;
+  resetProtocolForm(); renderProtocolTopics([]); renderProtocolList();
+  await save(wasEdit?'Eintrag geändert.':'Eintrag gespeichert.');
+}
+function editProtocolEntry(id){
+  protEnsure(); const e=db.protocolEntries.find(x=>x.id===id); if(!e) return;
+  protEditId=id;
+  const missing=(e.topics||[]).filter(t=>!db.protocolTopics.includes(t)); if(missing.length) db.protocolTopics.push(...missing);
+  renderProtocolTopics(e.topics||[]);
+  el('protDate').value=e.date||today(); el('protText').value=e.text||'';
+  setText('protFormTitle','Eintrag bearbeiten'); setText('protSaveBtn','Änderung speichern'); el('protCancelBtn').style.display='';
+  el('protDate').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function deleteProtocolEntry(id){
+  protEnsure(); if(!confirm('Diesen Eintrag löschen?')) return;
+  db.protocolEntries=db.protocolEntries.filter(e=>e.id!==id);
+  if(protEditId===id) resetProtocolForm();
+  renderProtocolTopics(); renderProtocolList(); await save('Eintrag gelöscht.');
+}
+function protFiltered(){
+  protEnsure();
+  const from=(el('protFrom')||{}).value||'', to=(el('protTo')||{}).value||'', tp=(el('protFilterTopic')||{}).value||'', q=String((el('protSearch')||{}).value||'').trim().toLowerCase();
+  return db.protocolEntries.filter(e=>(!from||e.date>=from)&&(!to||e.date<=to)&&(!tp||(tp==='__none'?!(e.topics||[]).length:(e.topics||[]).includes(tp)))&&(!q||String(e.text||'').toLowerCase().includes(q)||(e.topics||[]).join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.created||'').localeCompare(String(b.created||'')));
+}
+// Zeilen für Anzeige und Export: nach Datum (eine Zeile je Eintrag) oder gebündelt nach Thema (eine Zeile je Eintrag und Thema)
+function protRows(){
+  const list=protFiltered(), view=(el('protView')||{}).value||'date';
+  if(view==='topic'){
+    const rows=[]; const tf=(el('protFilterTopic')||{}).value||'';
+    list.forEach(e=>{ const ts=(e.topics||[]).length?e.topics:['Ohne Thema']; ts.forEach(t=>{ if(!tf||tf==='__none'||t===tf) rows.push({topic:t,date:e.date,text:e.text||'',id:e.id}); }); });
+    rows.sort((a,b)=>a.topic==='Ohne Thema'?1:b.topic==='Ohne Thema'?-1:a.topic.localeCompare(b.topic,'de')||String(a.date).localeCompare(String(b.date)));
+    return {view,head:['Thema','Datum','Eintrag'],rows,table:rows.map(r=>[r.topic,r.date,r.text])};
+  }
+  const rows=list.map(e=>({topic:(e.topics||[]).join(', '),date:e.date,text:e.text||'',id:e.id}));
+  return {view,head:['Datum','Themen','Eintrag'],rows,table:rows.map(r=>[r.date,r.topic,r.text])};
+}
+function renderProtocolList(){
+  protEnsure();
+  const {view,rows}=protRows();
+  const act=r=>`<button class="secondary" onclick="editProtocolEntry('${escHtml(r.id)}')">Bearbeiten</button> <button class="secondary" onclick="deleteProtocolEntry('${escHtml(r.id)}')">Löschen</button>`;
+  setText('protExportInfo',rows.length+' Zeile'+(rows.length===1?'':'n')+' im Export');
+  if(!rows.length) return setHTML('protList','<span class="muted">Keine Einträge vorhanden.</span>');
+  if(view==='topic'){
+    const groups={}; rows.forEach(r=>(groups[r.topic]=groups[r.topic]||[]).push(r));
+    return setHTML('protList',Object.entries(groups).map(([t,rs])=>`<h4 style="margin:14px 0 6px">${escHtml(t)} <span class="muted">(${rs.length})</span></h4><table><thead><tr><th style="width:110px">Datum</th><th>Eintrag</th><th style="width:170px"></th></tr></thead><tbody>${rs.map(r=>`<tr><td>${escHtml(fmt(r.date))}</td><td style="white-space:pre-wrap">${escHtml(r.text)}</td><td>${act(r)}</td></tr>`).join('')}</tbody></table>`).join(''));
+  }
+  setHTML('protList',`<table><thead><tr><th style="width:110px">Datum</th><th style="width:220px">Themen</th><th>Eintrag</th><th style="width:170px"></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escHtml(fmt(r.date))}</td><td>${r.topic?escHtml(r.topic):'<span class="muted">–</span>'}</td><td style="white-space:pre-wrap">${escHtml(r.text)}</td><td>${act(r)}</td></tr>`).join('')}</tbody></table>`);
+}
+function copyProtocolTable(){
+  const {head,table}=protRows();
+  const cell=v=>String(v??'').replace(/[\t\r\n]+/g,' ');
+  const txt=[head,...table].map(r=>r.map(cell).join('\t')).join('\n');
+  const done=()=>showLiveToast('Protokoll','Tabelle kopiert – kann in Excel oder den Chat eingefügt werden.');
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,()=>alert('Kopieren nicht möglich. Bitte den Excel-Export nutzen.'));
+  else alert('Kopieren nicht möglich. Bitte den Excel-Export nutzen.');
+}
+// Minimaler .xlsx-Schreiber (ZIP ohne Kompression), damit keine Bibliothek nötig ist.
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],central=[];let offset=0;
+  const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+  files.forEach(f=>{
+    const name=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data);
+    const head=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)]);
+    parts.push(head,name,data);
+    central.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset)]),name);
+    offset+=head.length+name.length+data.length;
+  });
+  const cdSize=central.reduce((a,b)=>a+b.length,0);
+  const end=new Uint8Array([0x50,0x4b,5,6,...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cdSize),...u32(offset),...u16(0)]);
+  return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xlsxBlob(sheetName,head,rows,widths){
+  const x=v=>String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const col=i=>String.fromCharCode(65+i);
+  const row=(r,n,style)=>`<row r="${n}">`+r.map((v,i)=>`<c r="${col(i)}${n}" t="inlineStr"${style?` s="${style}"`:' s="2"'}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')+'</row>';
+  const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>'+row(head,1,1)+rows.map((r,i)=>row(r,i+2)).join('')+'</sheetData></worksheet>';
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  return zipStore([
+    {name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:'xl/styles.xml',data:styles},
+    {name:'xl/worksheets/sheet1.xml',data:sheet}
+  ]);
+}
+function exportProtocolXlsx(){
+  const {view,head,table}=protRows();
+  if(!table.length) return alert('Keine Einträge zum Exportieren.');
+  const blob=xlsxBlob('Protokoll',head,table,view==='topic'?[28,12,90]:[12,34,90]);
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='protokoll-'+today()+'.xlsx'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.96'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
