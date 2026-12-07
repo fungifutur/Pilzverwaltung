@@ -9,7 +9,7 @@ let QRCode = null;
 try { ({ Pool } = require('pg')); } catch (_) { Pool = null; }
 try { QRCode = require('qrcode'); } catch (_) { QRCode = null; }
 
-const APP_VERSION = '1.5.96';
+const APP_VERSION = '1.5.97';
 const PORT = Number(process.env.PORT || 3000);
 const wooReconcileProgress = new Map();
 
@@ -1189,6 +1189,12 @@ function normalizeWooOrder(o) {
 
 // Aktive Bestellstatus. «kurs-bestaetigt» ist ein eigener Status aus dem Child-Theme (Kurs bestätigt) und zählt wie «bezahlt».
 const WOO_ACTIVE_STATUSES=['processing','on-hold','kurs-bestaetigt'];
+// Bestellung mit Produkten und Kurs: Nach dem Abschluss (Versand) setzt das Child-Theme sie automatisch auf «kurs-bestaetigt»,
+// das Abschlussdatum bleibt erhalten. Die Produkte gelten dann als versendet (kein Reservieren mehr, Bestand wird abgebucht);
+// die Bestellung bleibt wegen des Kurses aktiv.
+function productsShipped(o) {
+  return !!o && String(o.status||'').toLowerCase()==='kurs-bestaetigt' && !o.courseOnly && !!o.date_completed;
+}
 function isTerminalWooStatus(status) {
   return ['completed','cancelled','refunded','failed','trash'].includes(String(status||'').toLowerCase());
 }
@@ -1202,6 +1208,7 @@ function releaseOrderReservations(db, orderId, status='released') {
 function reserveOrderFifo(db, order) {
   if (!Array.isArray(db.wooReservations)) db.wooReservations=[];
   if (!Array.isArray(db.productionRequests)) db.productionRequests=[];
+  if (productsShipped(order)) { consumeOrderReservations(db, order.id); return []; }
   releaseOrderReservations(db, order.id, 'replaced');
   // INT-07: Die alten Reservierungen dieser Bestellung sind jetzt 'replaced'. Alle Verfügbarkeitsrechnungen unten zählen deshalb
   // auch die Reservierungen mit, die in dieser Schleife für frühere Positionen derselben Bestellung entstehen (kein doppeltes Reservieren derselben Charge).
@@ -1261,7 +1268,7 @@ function reserveOrderFifo(db, order) {
         // Bestellgebundene Ware einer anderen noch aktiven processing-Bestellung bleibt geschützt.
         // Nach Storno/Freigabe darf die bereits hergestellte Ware wieder als normaler Bestand dienen.
         if(b.orderId && (String(b.orderId)!==String(order.id) || String(b.orderItemId||'')!==String(item.id))) {
-          const ownerActive=(db.wooOrders||[]).some(o=>String(o.id)===String(b.orderId)&&WOO_ACTIVE_STATUSES.includes(String(o.status||'').toLowerCase())&&!o.archived&&!o.externalDeleted);
+          const ownerActive=(db.wooOrders||[]).some(o=>String(o.id)===String(b.orderId)&&WOO_ACTIVE_STATUSES.includes(String(o.status||'').toLowerCase())&&!o.archived&&!o.externalDeleted&&!productsShipped(o));
           if(ownerActive) continue;
         }
         const available=Math.max(0,b.qty-reservedQtyForBatch(db,b.collection,b.id,null));
@@ -1278,14 +1285,16 @@ function reserveOrderFifo(db, order) {
 function reservationInputSig(db) {
   return JSON.stringify([
     db.goods, db.kb, db.sub, db.lots, db.logs, db.productCatalog, db.minStocks, db.setBoms,
-    (db.wooOrders||[]).map(o=>[o.id,o.status,o.archived,o.externalDeleted,o.courseOnly,o.date_created,o.items]),
+    (db.wooOrders||[]).map(o=>[o.id,o.status,o.archived,o.externalDeleted,o.courseOnly,o.date_created,o.date_completed,o.items]),
     (db.wooReservations||[]).filter(r=>r.status==='reserved').map(r=>[r.orderId,r.itemId,r.sku,r.collection,r.batchId,r.qty])
   ]);
 }
 function rebuildProcessingReservations(db) {
   // Bezahlte Bestellungen (processing) haben Vorrang vor wartenden (on-hold, z. B. Vorauskasse); innerhalb gleich nach Bestelldatum.
   const rank=o=>o.status==='on-hold'?1:0;
-  const processing=(db.wooOrders||[]).filter(o=>WOO_ACTIVE_STATUSES.includes(o.status)&&!o.archived&&!o.externalDeleted).sort((a,b)=>rank(a)-rank(b)||String(a.date_created||'').localeCompare(String(b.date_created||''))||Number(a.id||0)-Number(b.id||0));
+  // Bereits versendete Produkte (Kurs bestätigt nach Abschluss) werden abgebucht und nicht neu reserviert.
+  for(const o of (db.wooOrders||[])) if(productsShipped(o)&&!o.archived&&!o.externalDeleted) consumeOrderReservations(db,o.id);
+  const processing=(db.wooOrders||[]).filter(o=>WOO_ACTIVE_STATUSES.includes(o.status)&&!productsShipped(o)&&!o.archived&&!o.externalDeleted).sort((a,b)=>rank(a)-rank(b)||String(a.date_created||'').localeCompare(String(b.date_created||''))||Number(a.id||0)-Number(b.id||0));
   const prevReserved=(db.wooReservations||[]).filter(r=>r.status==='reserved'); const prevSet=new Set(prevReserved);
   for(const r of prevReserved) { r.status='replaced'; r.releasedAt=new Date().toISOString(); }
   for(const o of processing) reserveOrderFifo(db,o);
