@@ -1,3 +1,12 @@
+# Version 1.5.97 – Kurs bestätigt nach Abschluss
+
+- **Problem:** Eine Bestellung mit Produkten und Kurs wird nach dem Abschluss im Shop automatisch auf «Kurs bestätigt» gesetzt. Die Pilzverwaltung hielt sie deshalb für noch offen (und reservierte die Produkte erneut).
+- **Neu:** Hat eine solche Bestellung den Status «Kurs bestätigt» **und** ein Abschlussdatum, gelten die Produkte als versendet: Sie erscheinen unter «Abgeschlossen / archiviert», werden nicht mehr reserviert, und noch offene Reservierungen werden abgebucht. Der Kurs bleibt im Reiter **Kurse** sichtbar.
+- Bereits gespeicherte Bestellungen erhalten das Abschlussdatum beim nächsten **«Mit WooCommerce abgleichen»**.
+- Reine Kursbestellungen sind unverändert. Neuer Test.
+
+Vorherige Version 1.5.96:
+
 # Version 1.5.96 – Neuer Reiter «Protokoll»
 
 - Im Menü steht unter **Aufgaben** neu der Reiter **Protokoll** (ohne Anbindung an WooCommerce) für Beobachtungen und Änderungen, z. B. «Veränderung am Klimagerät» oder «Igelstachelbart wächst schlecht».

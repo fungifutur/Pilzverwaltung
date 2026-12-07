@@ -48,7 +48,7 @@ const wooOrder = (id, status, items = [{ id: id * 10, name: 'Körnerbrut', sku: 
 });
 const until = async (fn, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('Zeitüberschreitung'); await new Promise(r => setTimeout(r, 100)); } };
 
-describe('Pilzverwaltung 1.5.96 gegen PostgreSQL', { skip }, () => {
+describe('Pilzverwaltung 1.5.97 gegen PostgreSQL', { skip }, () => {
   let server, serverLog = '', pg, db, wooServer, wooStock = {}, wooFail = false, wooOrdersProcessing = [];
   const A = new Browser('10.0.0.1');      // Hauptgerät
   const B = new Browser('10.0.0.2');      // zweites Gerät
@@ -367,6 +367,17 @@ describe('Pilzverwaltung 1.5.96 gegen PostgreSQL', { skip }, () => {
     const o = (await A.req('GET', '/api/data')).json.wooOrders.find(x => x.id === 9201);
     assert.ok(o, 'Bestellung wurde übernommen');
     assert.equal(o.archived, false);
+  });
+
+  it('Produkte + Kurs: «Kurs bestätigt» nach Abschluss (mit Abschlussdatum) reserviert nicht mehr', async () => {
+    const reserved = async id => Number((await db.query(`SELECT COALESCE(sum((r->>'qty')::int),0) AS n FROM app_state, jsonb_array_elements(data->'wooReservations') r WHERE (r->>'orderId')::int=$1 AND r->>'status'='reserved'`, [id])).rows[0].n);
+    const settled = async () => until(async () => (await db.query(`SELECT count(*)::int AS n FROM app_webhook_queue WHERE status='pending'`)).rows[0].n === 0);
+    const item = [{ id: 92110, name: 'Körnerbrut', sku: 'KB_TEST', quantity: 1, product_id: 1, variation_id: 0, total: '10' }];
+    await webhook(wooOrder(9211, 'kurs-bestaetigt', item), 'order.created'); await settled();
+    await webhook({ ...wooOrder(9211, 'kurs-bestaetigt', item, { date_completed: '2026-12-05T10:00:00' }), date_modified: '2026-12-06T10:00:00' }, 'order.updated'); await settled();
+    assert.equal(await reserved(9211), 0, 'mit Abschlussdatum: Produkte gelten als versendet, keine Reservierung mehr');
+    const o = (await A.req('GET', '/api/data')).json.wooOrders.find(x => x.id === 9211);
+    assert.equal(o.archived, false, 'Bestellung bleibt wegen des Kurses aktiv');
   });
 
   it('INT-10 (b): Menge 0 zählt nicht als 1 (kein Phantom-Bestand), fehlende Menge schon', async () => {
