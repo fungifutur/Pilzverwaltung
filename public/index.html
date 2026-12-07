@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.97</title>
+<title>Pilzverwaltung Serverversion 1.5.98</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.97</h1>
+<h1>Pilzverwaltung – Version 1.5.98</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -776,6 +776,7 @@ nav button.top-link{font-weight:bold}
 <h2>Archiv</h2>
 <p class="muted">Hier werden verkaufte, verbrauchte, kontaminierte und archivierte Einträge nachvollziehbar gespeichert. In der echten Version wäre das ein eigenes Archiv-/Bewegungsprotokoll.</p>
 <div class="card">
+<input id="searchArchive" placeholder="Archiv durchsuchen (ID, Sorte, Typ, Aktion, Details, Datum …)" oninput="render()"> <span id="archiveCount" class="muted"></span>
 <table>
 <thead>
 <tr><th>Datum</th><th>Typ</th><th>ID</th><th>Aktion</th><th>Details</th><th>Produktdaten</th><th>Wiederherstellen</th></tr>
@@ -3598,12 +3599,16 @@ if(document.getElementById('rawmaterials')?.classList.contains('active')) render
 if(document.getElementById('labmaterials')?.classList.contains('active')) renderSimpleStock('labmaterials');
 if(document.getElementById('orders')?.classList.contains('active')) renderWooOrders();
 renderMasterCultures();
-setHTML('archiveRows', (db.archive||[]).slice().reverse().map(x=>{
+const archQ=(el('searchArchive')?.value||'').trim().toLowerCase();
+const archAll=(db.archive||[]).slice().reverse();
+const archShown=!archQ?archAll:archAll.filter(x=>{const c=archiveCollection(x.type),rec=c?by(c,x.itemId||''):null;return [x.date,fmt(x.date),x.type,areaLabel(x.type),x.itemId,x.action,x.details,rec?JSON.stringify(rec):''].join(' ').toLowerCase().includes(archQ);});
+setText('archiveCount',archQ?archShown.length+' von '+archAll.length+' Einträgen':archAll.length+' Einträge');
+setHTML('archiveRows', archShown.map(x=>{
   const c=archiveCollection(x.type), rec=c?by(c,x.itemId||''):{};
   const safeType=String(x.type||'').replace(/'/g,"\'");
   const safeId=String(x.itemId||'').replace(/'/g,"\'");
   return `<tr><td>${fmt(x.date)}</td><td>${areaLabel(x.type)||x.type}</td><td>${esc(x.itemId||'')}</td><td>${badge(x.action||'')}</td><td>${esc(x.details||'')}</td><td>${rec&&rec.id?`<button class="secondary" onclick="showArchiveDetails('${safeType}','${safeId}')">Details</button>`:'–'}</td><td>${rec&&rec.id&&isArchivedStatus(rec.status)?`<button class="secondary" onclick="restoreArchivedItem('${safeType}','${safeId}')">Wiederherstellen</button>`:'–'}</td></tr>`;
-}).join('') || '<tr><td colspan="7" class="muted">Noch keine Archiv-Einträge.</td></tr>');
+}).join('') || `<tr><td colspan="7" class="muted">${archQ?'Keine Treffer.':'Noch keine Archiv-Einträge.'}</td></tr>`);
 
 // Dauerkulturen
 let q=(el('searchDk')?.value||'').toLowerCase();
@@ -7181,7 +7186,7 @@ function exportProtocolXlsx(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='protokoll-'+today()+'.xlsx'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.97'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.98'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });

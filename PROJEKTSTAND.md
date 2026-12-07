@@ -1,3 +1,9 @@
+# Version 1.5.98 – Suche im Archiv
+
+- Im Reiter **Archiv** gibt es oben ein Suchfeld. Es durchsucht Datum, Typ, ID, Aktion, Details und die Produktdaten des Eintrags (z. B. Sorte/Strain). Darunter steht, wie viele Einträge gefunden wurden.
+
+Vorherige Version 1.5.97:
+
 # Version 1.5.97 – Kurs bestätigt nach Abschluss
 
 - **Problem:** Eine Bestellung mit Produkten und Kurs wird nach dem Abschluss im Shop automatisch auf «Kurs bestätigt» gesetzt. Die Pilzverwaltung hielt sie deshalb für noch offen (und reservierte die Produkte erneut).
