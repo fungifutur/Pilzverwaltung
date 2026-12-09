@@ -1,3 +1,10 @@
+# Version 1.5.100 – Sync-Protokoll durchsuchbar
+
+- Das Sync-Protokoll (WooCommerce-Bereich) zeigt jetzt die **200 neuesten Einträge** (bisher 30), mit **Suchfeld** (SKU oder Meldung) und Filter **«Nur Probleme»** / «Nur ok». Darüber steht die Trefferzahl.
+- Die Meldung nach **«Ausstehende Woo-Syncs erneut senden»** nennt die Anzahl erfolgreicher, übersprungener und fehlgeschlagener SKUs und führt die fehlgeschlagenen mit Grund auf.
+
+Vorherige Version 1.5.99:
+
 # Version 1.5.99 – Papierkorb in WooCommerce
 
 - **Problem:** Wird eine Bestellung in WooCommerce in den Papierkorb verschoben, schickt der Shop einen Webhook «Bestellung gelöscht» (`order.deleted`), der nur die Bestellnummer enthält. Die Pilzverwaltung hat ihn als «kein Bestell-Ereignis» verworfen, die Bestellung blieb offen.

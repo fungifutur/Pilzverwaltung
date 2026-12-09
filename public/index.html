@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.99</title>
+<title>Pilzverwaltung Serverversion 1.5.100</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.99</h1>
+<h1>Pilzverwaltung – Version 1.5.100</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -917,6 +917,7 @@ nav button.top-link{font-weight:bold}
 <button class="secondary" onclick="refreshServerData()">Serverdaten / Reservierungen neu laden</button>
 <button class="secondary" onclick="retryWooSync()">Ausstehende Woo-Syncs erneut senden</button>
 <div id="wooRealtimeStatus" class="muted" style="margin-top:8px"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><input id="wooSyncLogSearch" placeholder="Sync-Protokoll nach SKU durchsuchen" oninput="renderWooSyncLog()" style="flex:1;min-width:220px;margin:0"><select id="wooSyncLogStatus" onchange="renderWooSyncLog()" style="margin:0"><option value="">Alle Status</option><option value="problem">Nur Probleme (nicht ok)</option><option value="ok">Nur ok</option></select><span id="wooSyncLogCount" class="muted"></span></div>
 <div id="wooSyncLogRows" style="margin-top:10px"></div>
 </div>
 </details>
@@ -2233,10 +2234,24 @@ async function deleteLocalWooOrder(id,number){
   catch(e){alert(e.message||'Lokale Bestellung konnte nicht gelöscht werden.');}
 }
 async function refreshServerData(){await loadServerData();ensureCatalogState();render();renderWooOrders();renderWooSyncLog();}
-async function retryWooSync(){try{const d=await wooApi('/api/woo/retry-sync',{method:'POST',body:'{}'});await refreshServerData();alert(`${(d.results||[]).filter(x=>x.ok).length} SKU(s) erfolgreich synchronisiert.`);}catch(e){alert(e.message);}}
+async function retryWooSync(){
+  try{
+    const d=await wooApi('/api/woo/retry-sync',{method:'POST',body:'{}'});
+    await refreshServerData();
+    const res=d.results||[], ok=res.filter(x=>x.ok).length, bad=res.filter(x=>!x.ok&&!x.skipped), skipped=res.filter(x=>x.skipped).length;
+    let msg=`${ok} von ${res.length} SKU(s) erfolgreich synchronisiert.`;
+    if(skipped) msg+=`\n${skipped} übersprungen (Auto-Sync nicht aktiv).`;
+    if(bad.length) msg+=`\n\nFehler bei ${bad.length} SKU(s):\n`+bad.slice(0,15).map(x=>`• ${x.sku}: ${x.error||'Kontrollbestand stimmt nicht'}`).join('\n')+(bad.length>15?`\n… und ${bad.length-15} weitere (siehe Protokoll)`:'');
+    alert(msg);
+  }catch(e){alert(e.message);}
+}
 function renderWooSyncLog(){
-  const rows=(db.wooSyncLog||[]).slice(0,30);
-  setHTML('wooSyncLogRows',rows.length?`<table><thead><tr><th>Zeit</th><th>SKU</th><th>Grund</th><th>Status</th><th>Info</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escHtml(new Date(r.at).toLocaleString('de-CH'))}</td><td>${escHtml(r.sku||'–')}</td><td>${escHtml(r.reason||'')}</td><td>${escHtml(r.status||'')}</td><td>${escHtml(r.message||'')}</td></tr>`).join('')}</tbody></table>`:'<span class="muted">Noch keine Echtzeit-Sync-Ereignisse.</span>');
+  const q=String(el('wooSyncLogSearch')?.value||'').trim().toLowerCase(), stf=el('wooSyncLogStatus')?.value||'';
+  const all=db.wooSyncLog||[];
+  const list=all.filter(r=>(!q||String(r.sku||'').toLowerCase().includes(q)||String(r.message||'').toLowerCase().includes(q))&&(!stf||(stf==='ok'?r.status==='ok':r.status!=='ok'&&r.status!=='info')));
+  const rows=list.slice(0,200);
+  setText('wooSyncLogCount',(q||stf)?`${list.length} von ${all.length} Einträgen`:`${all.length} Einträge`+(all.length>200?' (200 neueste angezeigt)':''));
+  setHTML('wooSyncLogRows',rows.length?`<table><thead><tr><th>Zeit</th><th>SKU</th><th>Grund</th><th>Status</th><th>Info</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escHtml(new Date(r.at).toLocaleString('de-CH'))}</td><td>${escHtml(r.sku||'–')}</td><td>${escHtml(r.reason||'')}</td><td>${escHtml(r.status||'')}</td><td>${escHtml(r.message||'')}</td></tr>`).join('')}</tbody></table>`:'<span class="muted">Keine passenden Protokolleinträge.</span>');
 }
 
 let orderView='overview';
@@ -7186,7 +7201,7 @@ function exportProtocolXlsx(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='protokoll-'+today()+'.xlsx'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.99'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.100'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
