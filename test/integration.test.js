@@ -48,7 +48,7 @@ const wooOrder = (id, status, items = [{ id: id * 10, name: 'Körnerbrut', sku: 
 });
 const until = async (fn, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('Zeitüberschreitung'); await new Promise(r => setTimeout(r, 100)); } };
 
-describe('Pilzverwaltung 1.5.98 gegen PostgreSQL', { skip }, () => {
+describe('Pilzverwaltung 1.5.99 gegen PostgreSQL', { skip }, () => {
   let server, serverLog = '', pg, db, wooServer, wooStock = {}, wooFail = false, wooOrdersProcessing = [];
   const A = new Browser('10.0.0.1');      // Hauptgerät
   const B = new Browser('10.0.0.2');      // zweites Gerät
@@ -378,6 +378,16 @@ describe('Pilzverwaltung 1.5.98 gegen PostgreSQL', { skip }, () => {
     assert.equal(await reserved(9211), 0, 'mit Abschlussdatum: Produkte gelten als versendet, keine Reservierung mehr');
     const o = (await A.req('GET', '/api/data')).json.wooOrders.find(x => x.id === 9211);
     assert.equal(o.archived, false, 'Bestellung bleibt wegen des Kurses aktiv');
+  });
+
+  it('Papierkorb in WooCommerce: «order.deleted» (nur ID im Webhook) archiviert die Bestellung', async () => {
+    const settled = async () => until(async () => (await db.query(`SELECT count(*)::int AS n FROM app_webhook_queue WHERE status='pending'`)).rows[0].n === 0);
+    await webhook(wooOrder(9301, 'processing'), 'order.created'); await settled();
+    assert.equal((await A.req('GET', '/api/data')).json.wooOrders.find(x => x.id === 9301).archived, false);
+    const res = await webhook({ id: 9301 }, 'order.deleted'); assert.equal(res.status, 200); await settled();
+    const o = (await A.req('GET', '/api/data')).json.wooOrders.find(x => x.id === 9301);
+    assert.equal(o.archived, true, 'Bestellung im Papierkorb ist archiviert');
+    assert.equal(o.items.length, 1, 'gespeicherte Bestelldaten bleiben erhalten');
   });
 
   it('INT-10 (b): Menge 0 zählt nicht als 1 (kein Phantom-Bestand), fehlende Menge schon', async () => {
