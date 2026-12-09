@@ -1,3 +1,12 @@
+# Version 1.5.99 – Papierkorb in WooCommerce
+
+- **Problem:** Wird eine Bestellung in WooCommerce in den Papierkorb verschoben, schickt der Shop einen Webhook «Bestellung gelöscht» (`order.deleted`), der nur die Bestellnummer enthält. Die Pilzverwaltung hat ihn als «kein Bestell-Ereignis» verworfen, die Bestellung blieb offen.
+- **Neu:** Dieser Webhook wird jetzt verarbeitet: Die Bestellung wird archiviert, ihre Reservierungen werden freigegeben und der Bestand geht an wartende Bestellungen. Die gespeicherten Bestelldaten (Positionen, Notiz) bleiben erhalten.
+- **Einrichtung in WooCommerce:** Unter WooCommerce → Einstellungen → Erweitert → Webhooks einen Webhook mit Thema **«Bestellung gelöscht»** anlegen (gleiche Liefer-URL und gleiches Geheimnis wie bei den anderen Bestell-Webhooks).
+- Ohne diesen Webhook erkennt weiterhin **«Mit WooCommerce abgleichen»** Bestellungen im Papierkorb.
+
+Vorherige Version 1.5.98:
+
 # Version 1.5.98 – Suche im Archiv
 
 - Im Reiter **Archiv** gibt es oben ein Suchfeld. Es durchsucht Datum, Typ, ID, Aktion, Details und die Produktdaten des Eintrags (z. B. Sorte/Strain). Darunter steht, wie viele Einträge gefunden wurden.

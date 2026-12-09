@@ -9,7 +9,7 @@ let QRCode = null;
 try { ({ Pool } = require('pg')); } catch (_) { Pool = null; }
 try { QRCode = require('qrcode'); } catch (_) { QRCode = null; }
 
-const APP_VERSION = '1.5.98';
+const APP_VERSION = '1.5.99';
 const PORT = Number(process.env.PORT || 3000);
 const wooReconcileProgress = new Map();
 
@@ -1423,11 +1423,14 @@ async function autoReconcile() {
 async function processWooOrderEvent(rawOrder, source='webhook', topic='') {
   // WooCommerce meldet bei «order.deleted» noch den letzten Status; gelöscht bedeutet hier Papierkorb.
   if (topic === 'order.deleted') rawOrder = { ...rawOrder, status: 'trash' };
-  const order=await enrichWooOrder(rawOrder);   // Netzwerkzugriffe bewusst vor der Sperre
+  // WooCommerce schickt bei «order.deleted» nur {"id": 123} ohne Bestelldaten: dann gelten die lokal gespeicherten Daten.
+  const deletedStub = topic === 'order.deleted' && !Array.isArray(rawOrder.line_items);
+  let order = deletedStub ? { id: rawOrder.id, number: String(rawOrder.id), status: 'trash' } : await enrichWooOrder(rawOrder);   // Netzwerkzugriffe bewusst vor der Sperre
   return withStateLock(async () => {
     const db=await readData();
     const before=JSON.parse(JSON.stringify(db));
     const idx=(db.wooOrders||[]).findIndex(x=>String(x.id)===String(order.id));
+    if (deletedStub && idx >= 0) order = { ...db.wooOrders[idx], status: 'trash' };
     const terminal=isTerminalWooStatus(order.status);
     let ignored=null;
 
@@ -1568,7 +1571,7 @@ async function handleApi(req, res) {
       catch (_) { return sendJson(res,200,{ok:true,ping:true,ignored:true}); }   // signierter Ping (webhook_id=…) ist kein JSON
       // WOO-01: Nur Bestell-Ereignisse zählen. Produkt- oder Kunden-Webhooks auf dieselbe URL werden ignoriert.
       const topic=String(req.headers['x-wc-webhook-topic']||'');
-      const looksLikeOrder=order && typeof order==='object' && Number.isFinite(Number(order.id)) && Array.isArray(order.line_items);
+      const looksLikeOrder=order && typeof order==='object' && Number.isFinite(Number(order.id)) && (Array.isArray(order.line_items) || topic==='order.deleted');   // «Bestellung gelöscht» liefert nur die ID
       if((topic && !/^order\./.test(topic)) || !looksLikeOrder) return sendJson(res,200,{ok:true,ignored:true,reason:'kein Bestell-Ereignis'});
       await ensurePostgres();
       const ins=await pool.query(`INSERT INTO app_webhook_queue(topic, order_id, payload) VALUES($1,$2,$3) RETURNING id`,[topic.slice(0,60),String(order.id),order]);
