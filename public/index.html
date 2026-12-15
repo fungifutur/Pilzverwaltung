@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.100</title>
+<title>Pilzverwaltung Serverversion 1.5.101</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.100</h1>
+<h1>Pilzverwaltung – Version 1.5.101</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -632,6 +632,7 @@ nav button.top-link{font-weight:bold}
 <h2>Holzstämme</h2>
 <div class="card"><strong>Bestand pro Strain:</strong><br><span id="logsSummary"></span></div>
 <p class="muted">Holzstämme können aus Dübeln, Körnerbrut oder Substratsäcken hergestellt werden. Vollständige Rückverfolgbarkeit bleibt erhalten.</p>
+<div class="card" id="logsSimpleCard" style="display:none"><h3>Holzstämme als einfacher Stückbestand</h3><p class="muted">Produkte, die im lokalen Produktkatalog dem Bereich «Holzstämme» mit Bestandsart «einfacher Stückbestand» zugeordnet sind.</p><div id="logsSimpleRows"></div></div>
 
 <div class="card">
 <h3>Holzstamm anlegen</h3>
@@ -2107,17 +2108,17 @@ function renderLocalCatalog(){
   const all=db.productCatalog||[], unCount=all.filter(isUn).length;
   const list=all.filter(p=>!localCatalogOnlyUnassigned||isUn(p)||localCatalogKeep.has(p.id)).sort((x,y)=>(isUn(y)?1:0)-(isUn(x)?1:0)||String(x.name||x.sku).localeCompare(String(y.name||y.sku),'de'));
   setHTML('localCatalogFilter',`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${localCatalogOnlyUnassigned?'checked':''} onchange="localCatalogOnlyUnassigned=this.checked;localCatalogKeep.clear();renderLocalCatalog()"> Nur nicht zugeordnete Produkte zeigen</label><span class="muted">${unCount} nicht zugeordnet · ${all.length} im Katalog insgesamt</span>`);
-  const rows=list.map(p=>`<tr><td><strong>${escHtml(p.sku)}</strong><br><span class="muted">${escHtml(p.name||'')}</span></td><td><select onchange="updateCatalogField('${p.id}','area',this.value)"><option value="unassigned">nicht zugeordnet</option><option value="rawmaterials" ${p.area==='rawmaterials'?'selected':''}>Rohstoffe</option><option value="labmaterials" ${p.area==='labmaterials'?'selected':''}>Labormaterialien</option><option value="syringes" ${p.area==='syringes'?'selected':''}>Verkaufsspritzen</option><option value="kb" ${p.area==='kb'?'selected':''}>Körnerbrut</option><option value="microfilterbags" ${p.area==='microfilterbags'?'selected':''}>Mikrofiltersäcke</option><option value="sub" ${p.area==='sub'?'selected':''}>Substratsäcke / Pilzzuchtsets</option><option value="dowels" ${p.area==='dowels'?'selected':''}>Dübel</option><option value="lots" ${p.area==='lots'?'selected':''}>Dörrpilze</option><option value="other" ${p.area==='other'?'selected':''}>Sonstige</option></select></td><td><select onchange="updateCatalogField('${p.id}','stockMode',this.value)"><option value="none" ${p.stockMode==='none'?'selected':''}>nicht lagergeführt</option><option value="simple" ${p.stockMode==='simple'?'selected':''}>einfacher Stückbestand</option><option value="batch" ${p.stockMode==='batch'?'selected':''}>Chargen/FIFO</option></select></td><td><select onchange="updateCatalogField('${p.id}','syncActive',this.value==='yes')"><option value="no" ${!p.syncActive?'selected':''}>Sync aus</option><option value="yes" ${p.syncActive?'selected':''}>Sync aktiv</option></select></td></tr>`).join('');
+  const rows=list.map(p=>`<tr><td><strong>${escHtml(p.sku)}</strong><br><span class="muted">${escHtml(p.name||'')}</span></td><td><select onchange="updateCatalogField('${p.id}','area',this.value)"><option value="unassigned">nicht zugeordnet</option><option value="rawmaterials" ${p.area==='rawmaterials'?'selected':''}>Rohstoffe</option><option value="labmaterials" ${p.area==='labmaterials'?'selected':''}>Labormaterialien</option><option value="syringes" ${p.area==='syringes'?'selected':''}>Verkaufsspritzen</option><option value="kb" ${p.area==='kb'?'selected':''}>Körnerbrut</option><option value="microfilterbags" ${p.area==='microfilterbags'?'selected':''}>Mikrofiltersäcke</option><option value="sub" ${p.area==='sub'?'selected':''}>Substratsäcke / Pilzzuchtsets</option><option value="logs" ${p.area==='logs'?'selected':''}>Holzstämme</option><option value="dowels" ${p.area==='dowels'?'selected':''}>Dübel</option><option value="lots" ${p.area==='lots'?'selected':''}>Dörrpilze</option><option value="other" ${p.area==='other'?'selected':''}>Sonstige</option></select></td><td><select onchange="updateCatalogField('${p.id}','stockMode',this.value)"><option value="none" ${p.stockMode==='none'?'selected':''}>nicht lagergeführt</option><option value="simple" ${p.stockMode==='simple'?'selected':''}>einfacher Stückbestand</option><option value="batch" ${p.stockMode==='batch'?'selected':''}>Chargen/FIFO</option></select></td><td><select onchange="updateCatalogField('${p.id}','syncActive',this.value==='yes')"><option value="no" ${!p.syncActive?'selected':''}>Sync aus</option><option value="yes" ${p.syncActive?'selected':''}>Sync aktiv</option></select></td></tr>`).join('');
   setHTML('localCatalogRows',`<table><thead><tr><th>Produkt</th><th>Bereich</th><th>Bestandsart</th><th>Woo Sync</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="muted">'+(localCatalogOnlyUnassigned&&all.length?'Alle importierten Produkte sind zugeordnet.':'Noch keine neuen WooCommerce-Produkte importiert.')+'</td></tr>'}</tbody></table>`);
 }
 async function updateCatalogField(id,key,value){const p=(db.productCatalog||[]).find(x=>x.id===id);if(!p)return;p[key]=value;if(key==='area'){localCatalogKeep.add(id);autoEnableAssignedSync();}if(key==='syncActive'&&p.sku){const st=ensureWooSyncSettings(),set=new Set(st.selectedSkus);value?set.add(p.sku):set.delete(p.sku);st.selectedSkus=Array.from(set);}await save();renderWooGroupManager();}
 function simpleStockProducts(area){return (db.productCatalog||[]).filter(p=>p.active!==false&&p.area===area&&p.stockMode==='simple');}
-function renderSimpleStock(area){
+function renderSimpleStock(area,target){
   if(area==='sub') return renderSubSimple();
   ensureCatalogState(); const items=simpleStockProducts(area);
   const locOpts=(db.storageLocations||[]).filter(l=>l.active!==false).map(l=>`<option value="${escHtml(l.id)}">${escHtml(storageLocationLabel(l))}</option>`).join('');
   const html=items.map(p=>`<div class="card" style="box-shadow:none;margin:8px 0"><strong>${escHtml(p.name||p.sku)}</strong><br><span class="muted">SKU: ${escHtml(p.sku)}</span><div class="form"><div><label>Bestand</label><div class="stat" style="font-size:24px">${+p.qty||0}</div></div><div><label>Menge buchen</label><input id="stockQty_${p.id}" type="number" min="0" value="1"></div><div><label>Lagerplatz</label><select id="stockLoc_${p.id}" onchange="setCatalogLocation('${p.id}',this.value)"><option value="">kein Lagerplatz</option>${locOpts}</select></div></div><button class="primary" onclick="bookSimpleStock('${p.id}',1)">+ Zugang</button> <button class="secondary" onclick="bookSimpleStock('${p.id}',-1)">− Abgang</button></div>`).join('');
-  setHTML(area+'Rows',html||'<span class="muted">Keine Produkte aktiviert. Im WooCommerce-Produktkatalog Bereich und Bestandsart festlegen.</span>');
+  setHTML(target||(area+'Rows'),html||'<span class="muted">Keine Produkte aktiviert. Im WooCommerce-Produktkatalog Bereich und Bestandsart festlegen.</span>');
   items.forEach(p=>{const e=el('stockLoc_'+p.id);if(e)e.value=p.storageLocation||defaultStorageLocationForSku(p.sku)||'';});
 }
 function renderSubSimple(){
@@ -3604,6 +3605,7 @@ setHTML('dowelsSummary', stockSummary('dowels', (db.goods||[]).filter(x=>x.type=
 setHTML('syringesSummary', stockSummary('syringes', (db.goods||[]).filter(x=>x.type==='Spritzen'), x=>+x.qty||0));
 setHTML('masterSyringesSummary', stockSummary('mastersyringes', (db.goods||[]).filter(x=>x.type==='Master-Spritzen'), x=>+x.qty||0));
 setHTML('logsSummary', stockSummary('logs', db.logs, x=>qtyOrOne(x.qty)));
+{const _ls=simpleStockProducts('logs');const _lc=el('logsSimpleCard');if(_lc){_lc.style.display=_ls.length?'':'none';if(_ls.length)renderSimpleStock('logs','logsSimpleRows');}}
 renderMinProductOptions();
 renderMinStockAccordions();
 renderSkuMapping();
@@ -7201,7 +7203,7 @@ function exportProtocolXlsx(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='protokoll-'+today()+'.xlsx'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.100'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.101'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });

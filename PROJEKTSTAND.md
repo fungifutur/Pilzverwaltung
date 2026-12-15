@@ -1,3 +1,10 @@
+# Version 1.5.101 – Holzstämme im lokalen Produktkatalog
+
+- Im **lokalen Produktkatalog** (Bereich-Auswahl) gibt es jetzt **«Holzstämme»** als Kategorie (fehlte bisher; die übrigen Produktarten waren vorhanden).
+- Im Reiter **Holzstämme** erscheint eine Karte **«Holzstämme als einfacher Stückbestand»** für Produkte mit Bereich «Holzstämme» und Bestandsart «einfacher Stückbestand» (Zugang/Abgang buchen, Lagerplatz). Die Karte ist nur sichtbar, wenn es solche Produkte gibt.
+
+Vorherige Version 1.5.100:
+
 # Version 1.5.100 – Sync-Protokoll durchsuchbar
 
 - Das Sync-Protokoll (WooCommerce-Bereich) zeigt jetzt die **200 neuesten Einträge** (bisher 30), mit **Suchfeld** (SKU oder Meldung) und Filter **«Nur Probleme»** / «Nur ok». Darüber steht die Trefferzahl.
