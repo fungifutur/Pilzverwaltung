@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.101</title>
+<title>Pilzverwaltung Serverversion 1.5.102</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.101</h1>
+<h1>Pilzverwaltung – Version 1.5.102</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -297,7 +297,7 @@ nav button.top-link{font-weight:bold}
 <div><strong>Auswahl pro Strain:</strong><br><span id="testSubSummary"></span></div>
 <div style="margin-top:12px">
 <div class="form" style="align-items:end">
-<div><label>Massenaktion</label><select id="testBulkAction"><option value="fruiting">in Fruchtungsraum</option><option value="contam">Konti</option></select></div>
+<div><label>Massenaktion</label><select id="testBulkAction" onchange="el('testBulkDateWrap').style.display=this.value==='fruitdate'?'':'none';el('testBulkNumWrap').style.display=this.value==='planned'?'':'none'"><option value="fruiting">in Fruchtungsraum</option><option value="fruitdate">Datum Fruchtungsraum setzen</option><option value="planned">Geplante Ernten setzen</option><option value="contam">Konti</option></select></div><div id="testBulkDateWrap" style="display:none"><label>Datum</label><input id="testBulkDate" type="date" data-nodefault></div><div id="testBulkNumWrap" style="display:none"><label>Anzahl Ernten</label><input id="testBulkNum" type="number" min="1" value="2"></div>
 <div><button class="secondary" onclick="selectAllVisibleTestSubs()">Alle sichtbaren markieren</button>
 <button class="secondary" onclick="clearTestSubSelection()">Auswahl löschen</button>
 <button class="primary" onclick="bulkUpdateTestSubs()">Ausgewählte bearbeiten</button></div>
@@ -459,7 +459,7 @@ nav button.top-link{font-weight:bold}
 </div>
 </div>
 <div class="card"><strong>Bestand pro Strain:</strong><br><span id="subSummary"></span></div>
-<div class="card"><h3>Substratsäcke erzeugen</h3><div class="form"><div><label>Quelle Typ</label><select id="subSourceType" onchange="render(); renderProductionSkuOptions(true)"><option value="kb">Körnerbrut</option><option value="lc">Flüssigmyzel</option><option value="unknown">unbekannt</option></select></div><div id="subSourceWrap"><label>Quelle</label><select id="subSource" onchange="renderProductionSkuOptions(true)"></select></div><div id="subUnknownWrap" style="display:none"><label>Strain bei unbekannter Quelle</label><select id="subUnknownStrain" onchange="renderProductionSkuOptions(true)"></select><span class="muted">Bestehenden Strain wählen; dadurch bleiben SKU- und Mindestbestandszuordnung erhalten.</span></div><div><label>Substrat</label><select id="subMix" onchange="this.dataset.touched='1'"></select></div><div><label>SKU Substrat</label><select id="subSku"><option value="">von Quelle übernehmen / automatisch</option></select></div><div><label>Anzahl</label><input id="subCount" type="text" inputmode="numeric" pattern="[0-9]*" value="1"></div><div><label>Datum</label><input id="subDate" type="date"></div><div><label>Gewicht kg</label><input id="subWeight" type="number" value="3.4"></div><div><label>Wasser %</label><input id="subWater" type="number" value="62"></div><div><label>Verwendung</label><select id="subForTest"><option value="nein">normal</option><option value="ja">für Test markieren</option><option value="webshop">für Webshop herstellen</option></select></div><div><label>Testname (nur bei Test)</label><input id="subTestName" placeholder="z.B. Buche/Kleie 62%"></div><div><label>Testbeschreibung</label><input id="subTestDesc" placeholder="z.B. Variante, Ziel, Notizen"></div><div id="subKbUsageWrap"><label>Verwendung der Körnerbrut-Quelle</label><label style="display:flex;gap:8px;align-items:center"><input id="subSourceUsedUp" type="checkbox"> Quelle vollständig aufgebraucht → ins Archiv</label><span class="muted">Nicht markieren = Körnerbrut bleibt aktiv und erhält den Hinweis „Angebraucht“.</span></div></div><button class="primary" onclick="addSub()">Erzeugen</button><div id="subOrderHint" class="muted" style="margin-top:8px"></div></div>
+<div class="card"><h3>Substratsäcke erzeugen</h3><div class="form"><div><label>Quelle Typ</label><select id="subSourceType" onchange="render(); renderProductionSkuOptions(true)"><option value="kb">Körnerbrut</option><option value="lc">Flüssigmyzel</option><option value="unknown">unbekannt</option></select></div><div id="subSourceWrap"><label>Quelle</label><select id="subSource" onchange="renderProductionSkuOptions(true)"></select></div><div id="subUnknownWrap" style="display:none"><label>Strain bei unbekannter Quelle</label><select id="subUnknownStrain" onchange="renderProductionSkuOptions(true)"></select><span class="muted">Bestehenden Strain wählen; dadurch bleiben SKU- und Mindestbestandszuordnung erhalten.</span></div><div><label>Substrat</label><select id="subMix" onchange="this.dataset.touched='1'"></select></div><div><label>SKU Substrat</label><select id="subSku"><option value="">von Quelle übernehmen / automatisch</option></select></div><div><label>Anzahl</label><input id="subCount" type="text" inputmode="numeric" pattern="[0-9]*" value="1"></div><div><label>Datum</label><input id="subDate" type="date"></div><div><label>Gewicht kg</label><input id="subWeight" type="number" value="3.4"></div><div><label>Wasser %</label><input id="subWater" type="number" value="62"></div><div><label>Verwendung</label><select id="subForTest"><option value="nein">normal</option><option value="ja">für Test markieren</option><option value="webshop">für Webshop herstellen</option></select></div><div><label>Testname (nur bei Test)</label><input id="subTestName" placeholder="z.B. Buche/Kleie 62%"></div><div><label>Testbeschreibung</label><input id="subTestDesc" placeholder="z.B. Variante, Ziel, Notizen"></div><div><label>Geplante Ernten (nur bei Test)</label><input id="subPlannedHarvests" type="number" min="1" value="2"><span class="muted">Nach der letzten Ernte wird der Test automatisch beendet.</span></div><div id="subKbUsageWrap"><label>Verwendung der Körnerbrut-Quelle</label><label style="display:flex;gap:8px;align-items:center"><input id="subSourceUsedUp" type="checkbox"> Quelle vollständig aufgebraucht → ins Archiv</label><span class="muted">Nicht markieren = Körnerbrut bleibt aktiv und erhält den Hinweis „Angebraucht“.</span></div></div><button class="primary" onclick="addSub()">Erzeugen</button><div id="subOrderHint" class="muted" style="margin-top:8px"></div></div>
 <div class="card">
 <h3>Massenbearbeitung Substratsäcke</h3>
 <p class="muted">Wähle unten mehrere Substratsäcke aus und setze den Status gesammelt.</p>
@@ -1908,7 +1908,7 @@ const EDIT_SPECS={
   mix:[['name','Name','text'],['ing','Grundstoffe','text'],['water','Wasser %','number']],
   lc:[['strain','Pilzart / Strain','text'],['date','Datum','date'],['volume','Volumen ml','number'],['status','Status','status'],['note','Notiz','text'],['storageLocation','Lagerplatz','location']],
   kb:[['sku','SKU','sku'],['strain','Pilzart / Strain','text'],['size','Menge / Variante','text'],['date','Datum','date'],['status','Status','status'],['note','Notiz','text'],['storageLocation','Lagerplatz','location']],
-  sub:[['sku','SKU','sku'],['strain','Pilzart / Strain','text'],['qty','Anzahl','number'],['date','Datum','date'],['status','Status','status'],['note','Notiz','text'],['storageLocation','Lagerplatz','location']],
+  sub:[['sku','SKU','sku'],['strain','Pilzart / Strain','text'],['qty','Anzahl','number'],['date','Datum','date'],['fruitingDate','Datum Fruchtungsraum','date'],['plannedHarvests','Geplante Ernten (nur Test)','number'],['status','Status','status'],['note','Notiz','text'],['storageLocation','Lagerplatz','location']],
   goods:[['sku','SKU','sku'],['strain','Pilzart / Strain','text'],['size','Grösse / Variante','text'],['qty','Bestand','number'],['date','Datum','date'],['status','Status','status'],['note','Notiz','text'],['storageLocation','Lagerplatz','location']],
   logs:[['sku','SKU','sku'],['strain','Pilzart / Strain','text'],['wood','Holzart','text'],['diameter','Durchmesser cm','number'],['length','Länge cm','number'],['qty','Anzahl','number'],['date','Datum','date'],['status','Status','status'],['note','Notiz','text'],['storageLocation','Lagerplatz','location']],
   buckets:[['product','Produkt / Pilzart','text'],['date','Einfülldatum','date'],['status','Status','status'],['note','Notiz','text'],['storageLocation','Lagerplatz','location']],
@@ -2748,6 +2748,8 @@ const searchableSelectIds = new Set([
   'dkPetri','petriDk','lcSource','kbLc','subSource','subMix','duebKb','sprSource','harvSub','packBucket','saleLot','logSource','minProductSelect'
 ]);
 const optionCache = {};
+// Quellen-Auswahlen, deren Wechsel (auch automatisch, z. B. wenn die bisherige Körnerbrut verbraucht ist) den SKU-Vorschlag neu bestimmen muss.
+const SKU_SOURCE_SELECTS = new Set(['kbLc','subSource','duebKb','duebDowel','sprSource']);
 
 function ensureSearchInput(selectId){
   if(!searchableSelectIds.has(selectId)) return;
@@ -2786,7 +2788,7 @@ function applySelectSearch(selectId){
   if(previous && Array.from(node.options).some(o=>o.value===previous)) node.value = previous;
   // Das Suchfeld kann die erste sichtbare Quelle automatisch wechseln.
   // Auch in diesem Fall muss die zugehörige SKU sofort aktualisiert werden.
-  if(selectId==='kbLc' && node.value!==previous) renderProductionSkuOptions(true);
+  if(SKU_SOURCE_SELECTS.has(selectId) && node.value!==previous) renderProductionSkuOptions(true);
   if(term) cwSearchChanged(selectId); else cwLastWarned[selectId]='';
 }
 
@@ -2802,7 +2804,7 @@ function setOptions(id, value){
   const html = filterOptionsHtml(fullHtml, term);
   if(node._optHtml !== html || node._optDom !== node.innerHTML || !node.options.length){ node.innerHTML = html; node._optHtml = html; node._optDom = node.innerHTML; }
   if(previous && Array.from(node.options).some(o=>o.value===previous)) node.value = previous;
-  if(id==='kbLc' && node.value!==previous) renderProductionSkuOptions(true);
+  if(SKU_SOURCE_SELECTS.has(id) && node.value!==previous) renderProductionSkuOptions(true);
 }
 
 
@@ -3569,9 +3571,9 @@ setHTML('testSubSummary', stockSummaryDropdown('testsub', testSubs, x=>qtyOrOne(
 setHTML('testSubRows', applyViewFilter('testsub', testSubs).map(x=>{
   const hid = domId(x.id);
   const nextNo = nextHarvestNo(x.id);
-  const harvestHtml = db.harv.filter(h=>h.sub==x.id).map(h=>h.no+'.: '+h.weight+'g ('+fmt(h.date)+')').join('<br>')||'–';
+  const harvestHtml = (db.harv.filter(h=>h.sub==x.id).map(h=>h.no+'.: '+h.weight+'g ('+fmt(h.date)+')').join('<br>')||'–')+((+x.plannedHarvests>0)?`<br><span class="muted">${db.harv.filter(h=>h.sub==x.id).length} von ${+x.plannedHarvests} geplant</span>`:'');
   const entryHtml = x.status==='im Fruchtungsraum'
-    ? `<label>${esc(nextNo)}. Ernte g</label><input id="harvTest_${hid}" type="number" placeholder="Gewicht g"><button class="secondary" onclick="saveTestHarvest('${x.id}')">Ernte speichern</button>`
+    ? `<label>${esc(nextNo)}. Ernte g</label><input id="harvTest_${hid}" type="number" placeholder="Gewicht g"><label>Datum</label><input id="harvTestDate_${hid}" type="date" value="${today()}" data-nodefault><button class="secondary" onclick="saveTestHarvest('${x.id}')">Ernte speichern</button>`
     : '<span class="muted">Erst in Fruchtungsraum setzen.</span>';
   return `<tr>
 <td><input type="checkbox" class="testSubBulkCheck" value="${x.id}"></td>
@@ -4154,6 +4156,7 @@ function makeSub(id, qty){
     forWebshop:isWebshop,
     testId:testId,
     testName:testName,
+    plannedHarvests:isTest?Math.max(0,Math.floor(+(el('subPlannedHarvests')?.value)||0)):0,
     qty:qty,
     ..._order
   });
@@ -4256,6 +4259,18 @@ function bulkUpdateTestSubs(){
   if(!ids.length) return alert('Bitte mindestens einen Test-Substratsack auswählen.');
   const action=(el('testBulkAction')?.value||'fruiting');
 
+  if(action==='fruitdate'){
+    const d=el('testBulkDate')?.value||'';
+    if(!d) return alert('Bitte ein Datum wählen.');
+    ids.forEach(id=>{ const s=by('sub',id); if(!s.id) return; s.fruitingDate=d; archiveLog('sub',id,'Datum Fruchtungsraum','Nachgetragen: '+d); });
+    return save('Datum Fruchtungsraum gesetzt ('+ids.length+').');
+  }
+  if(action==='planned'){
+    const n=Math.max(0,Math.floor(+(el('testBulkNum')?.value)||0));
+    if(!n) return alert('Bitte die Anzahl geplanter Ernten eingeben.');
+    ids.forEach(id=>{ const s=by('sub',id); if(!s.id) return; s.plannedHarvests=n; testAutoEnd(id); });
+    return save('Geplante Ernten gesetzt ('+ids.length+').');
+  }
   ids.forEach(id=>{
     if(action==='contam'){
       const s=by('sub',id);
@@ -4312,9 +4327,24 @@ function saveTestHarvest(subId){
   const weight=+(node?.value||0);
   if(weight<=0) return alert('Bitte Erntegewicht eingeben.');
   const no=nextHarvestNo(subId);
-  db.harv.push({sub:subId,no:no,date:today(),weight:weight});
+  const hd=el('harvTestDate_'+domId(subId))?.value||today();
+  db.harv.push({sub:subId,no:no,date:hd,weight:weight});
   archiveLog('sub', subId, no+'. Ernte', 'Gewicht: '+weight+' g');
+  testAutoEnd(subId);
   save();
+}
+// Test automatisch beenden, sobald die geplante Anzahl Ernten erreicht ist.
+function testAutoEnd(subId){
+  const s=by('sub',subId);
+  if(!s.id||!s.forTest||s.status!=='im Fruchtungsraum') return false;
+  const planned=+s.plannedHarvests||0;
+  if(planned<=0) return false;
+  const done=(db.harv||[]).filter(h=>h.sub===subId).length;
+  if(done<planned) return false;
+  s.status='Test beendet'; s.testEndDate=today(); s.qty=0;
+  archiveLog('sub',subId,'Test beendet','Automatisch nach '+done+' von '+planned+' geplanten Ernten');
+  showLiveToast('Test beendet',subId+': '+done+' von '+planned+' Ernten erreicht.');
+  return true;
 }
 
 function addHarvest(){
@@ -4325,6 +4355,7 @@ function addHarvest(){
     archiveLog('sub', s.id, harvStatus.value, 'Status über Ernte/Status gesetzt; Anzahl: '+(+s.qty || 1));
   }
   if(harvWeight.value)db.harv.push({sub:s.id,no:harvNo.value,date:harvDate.value||today(),weight:+harvWeight.value});
+  testAutoEnd(s.id);
   save(harvWeight.value?'Ernte erstellt':'')
 }
 function addMix(){
@@ -7203,7 +7234,7 @@ function exportProtocolXlsx(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='protokoll-'+today()+'.xlsx'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.101'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.102'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });

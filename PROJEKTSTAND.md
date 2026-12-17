@@ -1,3 +1,11 @@
+# Version 1.5.102 – Test-Substratsäcke: geplante Ernten, Nachtragen, SKU-Korrektur
+
+- **Geplante Ernten:** Beim Erzeugen von Substratsäcken «für Test markieren» gibt es das Feld **«Geplante Ernten»** (Standard 2). Sobald die geplante Anzahl Ernten eingetragen ist, wird der Test-Substratsack automatisch auf **«Test beendet»** gesetzt (Meldung + Archiv-Eintrag). In der Test-Tabelle steht «x von n geplant». Ohne Angabe (0) bleibt alles wie bisher.
+- **Nachtragen bei bestehenden Test-Säcken** (Reiter «Substratsäcke im Test»): neue Massenaktionen **«Datum Fruchtungsraum setzen»** und **«Geplante Ernten setzen»**; beim Eintragen einer Ernte kann jetzt auch das **Datum** gewählt werden (nachträgliche Ernten). Im Bearbeiten-Dialog der Substratsäcke sind **Datum Fruchtungsraum** und **Geplante Ernten** ebenfalls änderbar.
+- **SKU-Korrektur:** Wechselt die Quelle (Körnerbrut/Flüssigmyzel/Dübel/Spritze) im Formular automatisch, z. B. weil die zuvor gewählte Körnerbrut nach dem Erstellen verbraucht ist oder weil die Suche eine andere Quelle auswählt, wird die **SKU jetzt sofort mit angepasst** (bisher nur beim Flüssigmyzel für Körnerbrut).
+
+Vorherige Version 1.5.101:
+
 # Version 1.5.101 – Holzstämme im lokalen Produktkatalog
 
 - Im **lokalen Produktkatalog** (Bereich-Auswahl) gibt es jetzt **«Holzstämme»** als Kategorie (fehlte bisher; die übrigen Produktarten waren vorhanden).
