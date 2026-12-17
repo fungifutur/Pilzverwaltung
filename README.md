@@ -1,3 +1,12 @@
+# Version 1.5.104 – Testgruppen laufend / beendet
+
+- Der Reiter **«Testgruppen-Auswertung»** heisst jetzt **«Testgruppen laufend»** und zeigt nur noch Gruppen mit mindestens einem aktiven Sack.
+- Neuer Reiter **«Testgruppen beendet»** (unter Substrate): Sobald **alle** Säcke einer Testgruppe «kontaminiert» oder «Test beendet» sind, wandert die Gruppe automatisch dorthin, **gebündelt nach Pilzart** (mit Summen je Pilzart: Gruppen, Säcke, Konti, Ertrag brutto/bereinigt, Ø pro Sack). Filter nach Pilzart.
+- **Export für Analysen:** «Säcke als CSV» und «Säcke als Excel» (eine Zeile pro Sack mit Pilzart, Testgruppe, Substrat, Daten, Status, Tagen bis Fruchtungsraum/1. Ernte, Ertrag und allen Ernten mit Gewicht und Datum) sowie «Gruppen-Zusammenfassung (CSV)» (eine Zeile pro Gruppe). Der Export folgt dem gewählten Pilzart-Filter. CSV: Semikolon, UTF-8 (öffnet in Excel direkt).
+- Der Excel-Export schreibt Zahlen jetzt als Zahlen (auch im Protokoll-Export).
+
+Vorherige Version 1.5.103:
+
 # Version 1.5.103 – Test-Säcke: Datum nachtragen setzt auch den Status
 
 - **Problem:** «Datum Fruchtungsraum setzen» änderte nur das Datum. Säcke mit Status «geerntet» oder «am/fertig durchwachsen» blieben in der Liste, auch wenn die geplanten Ernten schon erreicht waren.

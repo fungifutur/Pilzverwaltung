@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.103</title>
+<title>Pilzverwaltung Serverversion 1.5.104</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.103</h1>
+<h1>Pilzverwaltung – Version 1.5.104</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -162,7 +162,8 @@ nav button.top-link{font-weight:bold}
 <button onclick="show('sub',this)">Substratsäcke & Ernte</button>
 <button onclick="show('testsubs',this)">Substratsäcke im Test</button>
 <button onclick="show('webshopsubs',this)">Substratsäcke für Webshop</button>
-<button onclick="show('testgroups',this)">Testgruppen-Auswertung</button>
+<button onclick="show('testgroups',this)">Testgruppen laufend</button>
+<button onclick="show('testgroupsdone',this)">Testgruppen beendet</button>
 </div>
 <button class="nav-group-title" onclick="toggleNavGroup('salesGroup')">▶ Verkauf</button>
 <div id="salesGroup" class="nav-group">
@@ -307,10 +308,21 @@ nav button.top-link{font-weight:bold}
 </div>
 </section>
 
-<section id="testgroups" class="section">
-<h2>Testgruppen-Auswertung</h2>
+<section id="testgroupsdone" class="section">
+<h2>Testgruppen beendet</h2>
 <div class="card">
-<p class="muted">Auswertung der Testgruppen. Kontaminierte Säcke werden zusätzlich als bereinigte Werte herausgerechnet.</p>
+<p class="muted">Testgruppen, bei denen alle Säcke «kontaminiert» oder «Test beendet» sind, gebündelt nach Pilzart. Die Daten lassen sich für weitere Analysen exportieren.</p>
+<div class="form" style="align-items:end"><div><label>Pilzart</label><select id="tgdStrain" onchange="renderTestGroupsDone()"></select></div>
+<div><button class="primary" onclick="tgdExport('csv')">Säcke als CSV</button> <button class="secondary" onclick="tgdExport('xlsx')">Säcke als Excel</button> <button class="secondary" onclick="tgdExport('groups')">Gruppen-Zusammenfassung (CSV)</button></div></div>
+<span id="tgdInfo" class="muted"></span>
+</div>
+<div id="testGroupsDoneRows"></div>
+</section>
+
+<section id="testgroups" class="section">
+<h2>Testgruppen-Auswertung (laufend)</h2>
+<div class="card">
+<p class="muted">Auswertung der laufenden Testgruppen. Sobald alle Säcke einer Gruppe «kontaminiert» oder «Test beendet» sind, wandert die Gruppe in «Testgruppen beendet». Kontaminierte Säcke werden zusätzlich als bereinigte Werte herausgerechnet.</p>
 <div id="testGroupSummary"></div>
 </div>
 </section>
@@ -3589,10 +3601,8 @@ setHTML('testSubRows', applyViewFilter('testsub', testSubs).map(x=>{
 </tr>`;
 }).join('') || '<tr><td colspan="11" class="muted">Keine Test-Substratsäcke vorhanden.</td></tr>');
 
-setHTML('testGroupSummary', (db.testGroups||[]).slice().reverse().map(g=>{
-  const stt=testGroupStats(g.id);
-  return `<div class="card" style="box-shadow:none;margin:8px 0"><strong>${esc(g.id)}</strong> ${esc(g.name||'')}<br><span class="muted">${esc(g.desc||'')}</span><br>Gestartet: ${stt.started} | Auswertbar ohne Konti: ${stt.usable} | Fruchtungsraum: ${stt.fruiting} | Konti: ${stt.contam} (${stt.contamPct}%) | Beendet: ${stt.ended}<br>Ø Tage bis Fruchtungsraum: ${stt.daysToFruiting ?? '–'} | Ø Tage bis 1. Ernte: ${stt.daysToFirst ?? '–'} | Ø 1.–2. Ernte: ${stt.daysFirstSecond ?? '–'}<br>Gesamtertrag brutto: ${stt.totalWeight} g | Ø brutto pro gestarteten Sack: ${stt.avgWeight} g<br>Gesamtertrag bereinigt ohne Kontis: ${stt.cleanWeight} g | Ø bereinigt pro auswertbaren Sack: ${stt.avgWeightClean} g</div>`;
-}).join('') || '<span class="muted">Noch keine Testgruppen vorhanden.</span>');
+setHTML('testGroupSummary', (db.testGroups||[]).filter(g=>!testGroupDone(g)).slice().reverse().map(testGroupCardHtml).join('') || '<span class="muted">Keine laufenden Testgruppen.</span>');
+renderTestGroupsDone();
 renderStats();
 try{ renderSales(); }catch(e){ console.error('renderSales',e); }
 try{ renderSubSimple(); }catch(e){ console.error('renderSubSimple',e); }
@@ -7227,7 +7237,7 @@ function zipStore(files){
 function xlsxBlob(sheetName,head,rows,widths){
   const x=v=>String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const col=i=>String.fromCharCode(65+i);
-  const row=(r,n,style)=>`<row r="${n}">`+r.map((v,i)=>`<c r="${col(i)}${n}" t="inlineStr"${style?` s="${style}"`:' s="2"'}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')+'</row>';
+  const row=(r,n,style)=>`<row r="${n}">`+r.map((v,i)=>(typeof v==='number'&&isFinite(v))?`<c r="${col(i)}${n}" s="0"><v>${v}</v></c>`:`<c r="${col(i)}${n}" t="inlineStr"${style?` s="${style}"`:' s="2"'}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')+'</row>';
   const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>'+row(head,1,1)+rows.map((r,i)=>row(r,i+2)).join('')+'</sheetData></worksheet>';
   const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   return zipStore([
@@ -7246,7 +7256,78 @@ function exportProtocolXlsx(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='protokoll-'+today()+'.xlsx'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.103'; }
+
+// ===== Testgruppen: laufend / beendet =====
+function testGroupDone(g){
+  const subs=(db.sub||[]).filter(s=>s.testId===g.id);
+  return subs.length>0 && subs.every(s=>{const st=String(s.status||'').toLowerCase();return st==='kontaminiert'||st==='test beendet';});
+}
+function testGroupStrain(g){
+  const sub=(db.sub||[]).find(s=>s.testId===g.id&&s.strain);
+  return (sub&&sub.strain)||'(ohne Pilzart)';
+}
+function testGroupCardHtml(g){
+  const stt=testGroupStats(g.id);
+  return `<div class="card" style="box-shadow:none;margin:8px 0"><strong>${esc(g.id)}</strong> ${esc(g.name||'')}<br><span class="muted">${esc(g.desc||'')}</span><br>Gestartet: ${stt.started} | Auswertbar ohne Konti: ${stt.usable} | Fruchtungsraum: ${stt.fruiting} | Konti: ${stt.contam} (${stt.contamPct}%) | Beendet: ${stt.ended}<br>Ø Tage bis Fruchtungsraum: ${stt.daysToFruiting ?? '–'} | Ø Tage bis 1. Ernte: ${stt.daysToFirst ?? '–'} | Ø 1.–2. Ernte: ${stt.daysFirstSecond ?? '–'}<br>Gesamtertrag brutto: ${stt.totalWeight} g | Ø brutto pro gestarteten Sack: ${stt.avgWeight} g<br>Gesamtertrag bereinigt ohne Kontis: ${stt.cleanWeight} g | Ø bereinigt pro auswertbaren Sack: ${stt.avgWeightClean} g</div>`;
+}
+function tgdGroups(){
+  const sel=el('tgdStrain')?.value||'';
+  return (db.testGroups||[]).filter(testGroupDone).map(g=>({g,strain:testGroupStrain(g)})).filter(x=>!sel||x.strain===sel);
+}
+function renderTestGroupsDone(){
+  if(!el('testGroupsDoneRows')) return;
+  const all=(db.testGroups||[]).filter(testGroupDone).map(g=>({g,strain:testGroupStrain(g)}));
+  const strains=[...new Set(all.map(x=>x.strain))].sort((a,b)=>a.localeCompare(b,'de'));
+  const f=el('tgdStrain'); const cur=f.value;
+  const html='<option value="">Alle Pilzarten</option>'+strains.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  if(f._h!==html){ f.innerHTML=html; f._h=html; }
+  if(strains.includes(cur)) f.value=cur;
+  const list=tgdGroups();
+  setText('tgdInfo',list.length+' beendete Testgruppe'+(list.length===1?'':'n')+' ('+list.reduce((a,x)=>a+(db.sub||[]).filter(s=>s.testId===x.g.id).length,0)+' Säcke)');
+  const byStrain={}; list.forEach(x=>(byStrain[x.strain]=byStrain[x.strain]||[]).push(x.g));
+  setHTML('testGroupsDoneRows',Object.keys(byStrain).sort((a,b)=>a.localeCompare(b,'de')).map(t=>{
+    const gs=byStrain[t].slice().sort((a,b)=>String(b.id).localeCompare(String(a.id)));
+    const tot=gs.reduce((a,g)=>{const st=testGroupStats(g.id);a.started+=st.started;a.contam+=st.contam;a.w+=st.totalWeight;a.cw+=st.cleanWeight;a.usable+=st.usable;return a;},{started:0,contam:0,w:0,cw:0,usable:0});
+    return `<h3 style="margin:18px 0 4px">${esc(t)} <span class="muted">· ${gs.length} Testgruppe${gs.length===1?'':'n'} · ${tot.started} Säcke · ${tot.contam} Konti · Ertrag ${Math.round(tot.w)} g (bereinigt ${Math.round(tot.cw)} g${tot.usable?`, Ø ${Math.round(tot.cw/tot.usable*10)/10} g/Sack`:''})</span></h3>`+gs.map(testGroupCardHtml).join('');
+  }).join('')||'<div class="card"><span class="muted">Noch keine beendeten Testgruppen.</span></div>');
+}
+function tgdRows(){
+  const rows=[]; let maxH=0;
+  tgdGroups().sort((a,b)=>a.strain.localeCompare(b.strain,'de')||String(a.g.id).localeCompare(String(b.g.id))).forEach(({g,strain})=>{
+    (db.sub||[]).filter(s=>s.testId===g.id).sort((a,b)=>String(a.id).localeCompare(String(b.id))).forEach(s=>{
+      const hs=(db.harv||[]).filter(h=>h.sub===s.id).sort((a,b)=>(+a.no||0)-(+b.no||0));
+      maxH=Math.max(maxH,hs.length);
+      const total=hs.reduce((a,h)=>a+(+h.weight||0),0);
+      rows.push({g,strain,s,hs,total});
+    });
+  });
+  const head=['Pilzart','Testgruppe','Testname','Beschreibung','Substrat','Sack-ID','SKU','Quelle','Start','Datum Fruchtungsraum','Status','Test beendet am','Kontaminiert am','Tage bis Fruchtungsraum','Geplante Ernten','Anzahl Ernten','Ertrag gesamt g','Tage bis 1. Ernte'];
+  for(let i=1;i<=maxH;i++){ head.push(i+'. Ernte g',i+'. Ernte Datum'); }
+  const data=rows.map(({g,strain,s,hs,total})=>{
+    const r=[strain,g.id,g.name||'',g.desc||'',by('mix',s.mix).name||s.mix||'',s.id,s.sku||'',s.sourceId||s.kb||'',s.date||'',s.fruitingDate||'',s.status||'',s.testEndDate||'',s.contamDate||'',daysBetween(s.date,s.fruitingDate)??'',s.plannedHarvests||'',hs.length,hs.length?Math.round(total*10)/10:'',hs[0]?(daysBetween(s.date,hs[0].date)??''):''];
+    for(let i=0;i<maxH;i++){ r.push(hs[i]?hs[i].weight:'',hs[i]?hs[i].date:''); }
+    return r;
+  });
+  return {head,data};
+}
+function tgdGroupRows(){
+  const head=['Pilzart','Testgruppe','Testname','Beschreibung','Substrat','Gestartet','Konti','Konti %','Auswertbar','Ertrag brutto g','Ertrag bereinigt g','Ø bereinigt pro Sack g','Ø Tage bis Fruchtungsraum','Ø Tage bis 1. Ernte','Ø Tage 1.–2. Ernte'];
+  const data=tgdGroups().sort((a,b)=>a.strain.localeCompare(b.strain,'de')||String(a.g.id).localeCompare(String(b.g.id))).map(({g,strain})=>{const st=testGroupStats(g.id);return [strain,g.id,g.name||'',g.desc||'',by('mix',g.mix).name||g.mix||'',st.started,st.contam,st.contamPct,st.usable,st.totalWeight,st.cleanWeight,st.avgWeightClean,st.daysToFruiting??'',st.daysToFirst??'',st.daysFirstSecond??''];});
+  return {head,data};
+}
+function tgdExport(kind){
+  const {head,data}=kind==='groups'?tgdGroupRows():tgdRows();
+  if(!data.length) return alert('Keine beendeten Testgruppen zum Exportieren.');
+  let blob,name='testgruppen-'+(kind==='groups'?'gruppen-':'saecke-')+today();
+  if(kind==='xlsx'){ blob=xlsxBlob('Testgruppen',head,data.map(r=>r.map(v=>v??'')),head.map((h,i)=>i<5?22:14)); name+='.xlsx'; }
+  else {
+    const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    blob=new Blob(['\ufeff'+[head,...data].map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}); name+='.csv';
+  }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.104'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
