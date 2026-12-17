@@ -1,3 +1,12 @@
+# Version 1.5.103 – Test-Säcke: Datum nachtragen setzt auch den Status
+
+- **Problem:** «Datum Fruchtungsraum setzen» änderte nur das Datum. Säcke mit Status «geerntet» oder «am/fertig durchwachsen» blieben in der Liste, auch wenn die geplanten Ernten schon erreicht waren.
+- **Neu:** Die Massenaktion setzt den Status auf «im Fruchtungsraum»; sind die geplanten Ernten erreicht, wird der Test sofort automatisch auf «Test beendet» gesetzt (Sack verschwindet aus der Liste).
+- Auch bei Status «geerntet» greift das automatische Beenden (z. B. nach «Geplante Ernten setzen»).
+- Neue Massenaktion **«Test beenden»** und Knopf «Test beenden» auch bei Status «geerntet».
+
+Vorherige Version 1.5.102:
+
 # Version 1.5.102 – Test-Substratsäcke: geplante Ernten, Nachtragen, SKU-Korrektur
 
 - **Geplante Ernten:** Beim Erzeugen von Substratsäcken «für Test markieren» gibt es das Feld **«Geplante Ernten»** (Standard 2). Sobald die geplante Anzahl Ernten eingetragen ist, wird der Test-Substratsack automatisch auf **«Test beendet»** gesetzt (Meldung + Archiv-Eintrag). In der Test-Tabelle steht «x von n geplant». Ohne Angabe (0) bleibt alles wie bisher.

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.102</title>
+<title>Pilzverwaltung Serverversion 1.5.103</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.102</h1>
+<h1>Pilzverwaltung – Version 1.5.103</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -297,7 +297,7 @@ nav button.top-link{font-weight:bold}
 <div><strong>Auswahl pro Strain:</strong><br><span id="testSubSummary"></span></div>
 <div style="margin-top:12px">
 <div class="form" style="align-items:end">
-<div><label>Massenaktion</label><select id="testBulkAction" onchange="el('testBulkDateWrap').style.display=this.value==='fruitdate'?'':'none';el('testBulkNumWrap').style.display=this.value==='planned'?'':'none'"><option value="fruiting">in Fruchtungsraum</option><option value="fruitdate">Datum Fruchtungsraum setzen</option><option value="planned">Geplante Ernten setzen</option><option value="contam">Konti</option></select></div><div id="testBulkDateWrap" style="display:none"><label>Datum</label><input id="testBulkDate" type="date" data-nodefault></div><div id="testBulkNumWrap" style="display:none"><label>Anzahl Ernten</label><input id="testBulkNum" type="number" min="1" value="2"></div>
+<div><label>Massenaktion</label><select id="testBulkAction" onchange="el('testBulkDateWrap').style.display=this.value==='fruitdate'?'':'none';el('testBulkNumWrap').style.display=this.value==='planned'?'':'none'"><option value="fruiting">in Fruchtungsraum</option><option value="fruitdate">Datum Fruchtungsraum setzen</option><option value="planned">Geplante Ernten setzen</option><option value="end">Test beenden</option><option value="contam">Konti</option></select></div><div id="testBulkDateWrap" style="display:none"><label>Datum</label><input id="testBulkDate" type="date" data-nodefault></div><div id="testBulkNumWrap" style="display:none"><label>Anzahl Ernten</label><input id="testBulkNum" type="number" min="1" value="2"></div>
 <div><button class="secondary" onclick="selectAllVisibleTestSubs()">Alle sichtbaren markieren</button>
 <button class="secondary" onclick="clearTestSubSelection()">Auswahl löschen</button>
 <button class="primary" onclick="bulkUpdateTestSubs()">Ausgewählte bearbeiten</button></div>
@@ -3585,7 +3585,7 @@ setHTML('testSubRows', applyViewFilter('testsub', testSubs).map(x=>{
 <td>${badge(x.status)}</td>
 <td>${harvestHtml}</td>
 <td>${entryHtml}</td>
-<td><button class="secondary" onclick="showHistory('sub','${x.id}')">Historie</button> ${x.status==='im Fruchtungsraum' ? `<button class="secondary" onclick="endTestSub('${x.id}')">Test beenden</button>` : `<button class="secondary" onclick="moveSubToFruiting('${x.id}')">Fruchtungsraum</button>`} <button class="secondary" onclick="contamTestSub('${x.id}')">Konti</button></td>
+<td><button class="secondary" onclick="showHistory('sub','${x.id}')">Historie</button> ${(x.status==='im Fruchtungsraum'||x.status==='geerntet') ? `<button class="secondary" onclick="endTestSub('${x.id}')">Test beenden</button>` : `<button class="secondary" onclick="moveSubToFruiting('${x.id}')">Fruchtungsraum</button>`} <button class="secondary" onclick="contamTestSub('${x.id}')">Konti</button></td>
 </tr>`;
 }).join('') || '<tr><td colspan="11" class="muted">Keine Test-Substratsäcke vorhanden.</td></tr>');
 
@@ -4262,8 +4262,20 @@ function bulkUpdateTestSubs(){
   if(action==='fruitdate'){
     const d=el('testBulkDate')?.value||'';
     if(!d) return alert('Bitte ein Datum wählen.');
-    ids.forEach(id=>{ const s=by('sub',id); if(!s.id) return; s.fruitingDate=d; archiveLog('sub',id,'Datum Fruchtungsraum','Nachgetragen: '+d); });
+    ids.forEach(id=>{
+      const s=by('sub',id); if(!s.id) return;
+      s.fruitingDate=d; archiveLog('sub',id,'Datum Fruchtungsraum','Nachgetragen: '+d);
+      // Noch nicht im Fruchtungsraum (oder fälschlich «geerntet»): jetzt wirklich dorthin setzen; bei erreichter Erntezahl endet der Test gleich.
+      const st=String(s.status||'').toLowerCase();
+      if(['am durchwachsen','fertig durchwachsen','geerntet'].includes(st)){ s.status='im Fruchtungsraum'; archiveLog('sub',id,'im Fruchtungsraum','Nachgetragen: '+d); }
+      testAutoEnd(id);
+    });
     return save('Datum Fruchtungsraum gesetzt ('+ids.length+').');
+  }
+  if(action==='end'){
+    if(!confirm(ids.length+' Test-Substratsack/-säcke als «Test beendet» markieren?')) return;
+    ids.forEach(id=>{ const s=by('sub',id); if(!s.id) return; s.status='Test beendet'; s.testEndDate=today(); s.qty=0; archiveLog('sub',id,'Test beendet','Massenbearbeitung Test-Substratsack'); });
+    return save('Test beendet ('+ids.length+').');
   }
   if(action==='planned'){
     const n=Math.max(0,Math.floor(+(el('testBulkNum')?.value)||0));
@@ -4336,7 +4348,7 @@ function saveTestHarvest(subId){
 // Test automatisch beenden, sobald die geplante Anzahl Ernten erreicht ist.
 function testAutoEnd(subId){
   const s=by('sub',subId);
-  if(!s.id||!s.forTest||s.status!=='im Fruchtungsraum') return false;
+  if(!s.id||!s.forTest||!['im Fruchtungsraum','geerntet'].includes(s.status)) return false;
   const planned=+s.plannedHarvests||0;
   if(planned<=0) return false;
   const done=(db.harv||[]).filter(h=>h.sub===subId).length;
@@ -7234,7 +7246,7 @@ function exportProtocolXlsx(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='protokoll-'+today()+'.xlsx'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.102'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.103'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
