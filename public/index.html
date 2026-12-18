@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.113</title>
+<title>Pilzverwaltung Serverversion 1.5.114</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.113</h1>
+<h1>Pilzverwaltung – Version 1.5.114</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -574,7 +574,7 @@ nav button.top-link{font-weight:bold}
 <h3>Verkauf abbuchen</h3>
 <div class="form">
 <div><label>Lot / Packung</label><select id="saleLot"></select></div>
-<div><label>Kunde</label><input id="saleCustomer"></div>
+<div><label>Kunde</label><input id="saleCustomer" list="customerList" autocomplete="off" placeholder="Name eingeben …"><datalist id="customerList"></datalist></div>
 <div><label>Anzahl</label><input id="saleQty" type="number" value="1"></div>
 </div>
 <button class="primary" onclick="addSale()">Verkauf buchen</button>
@@ -3910,6 +3910,7 @@ setOptions('harvSub', opts(activeItems(db.sub),x=>x.id+' – '+x.strain));
 setOptions('packBucket', (db.buckets||[]).filter(x=>!['archiviert','aufgebraucht','kontaminiert','verkauft','verbraucht'].includes(String(x.status||''))).map(x=>`<option value="${x.id}">${esc(x.id)} – ${esc(x.product)}</option>`).join(''));
 try{ renderPackMixList(); }catch(e){ console.error('renderPackMixList',e); showRenderError('Dörrpilz-Abpacken',e); }
 setOptions('saleLot', activeItems(db.lots).filter(x=>x.qty>0).map(x=>`<option value="${x.id}">${esc(x.id)} Bestand ${x.qty}${x.product?' – '+esc(x.product):''}</option>`).join(''));
+setHTML('customerList', knownCustomerNames().map(n=>`<option value="${escHtml(n)}"></option>`).join(''));
 
 // Holzstämme
 let logType=(el('logSourceType')?.value||'dowel');
@@ -5033,7 +5034,29 @@ function cwSearchChanged(selectId){
 }
 document.addEventListener('change',e=>{ const t=e.target; if(t&&CW_SOURCE_SELECTS.includes(t.id)){ cwLastWarned[t.id]=t.value; cwCheckSelection(t.value); } });
 
-function addSale(){let l=by('lots',saleLot.value);let q=+saleQty.value||0;let kunde=(saleCustomer.value||'').trim();if(q<=0)return alert('Ungültige Anzahl.');if(q>l.qty)return alert('Nicht genug Bestand');l.qty-=q;l.lastSaleDate=today();l.lastCustomer=kunde;if(l.qty<=0){l.status='verkauft';l.soldAt=today();}archiveLog('lots',l.id,'verkauft','Verkauf buchen; Anzahl: '+q+(kunde?'; Kunde: '+kunde:''));save()}
+// Bereits erfasste Kunden (aus gebuchten Verkäufen) als Vorschläge im Feld «Kunde».
+function knownCustomerNames(){
+  const m=new Map();
+  for(const a of (db.archive||[])){ if(a.action!=='verkauft') continue; const k=String(a.details||'').match(/Kunde:\s*([^;]+)/); if(!k) continue; const n=k[1].trim(); if(n&&n!=='(kein Kunde erfasst)'&&!m.has(n.toLowerCase())) m.set(n.toLowerCase(),n); }
+  for(const l of (db.lots||[])){ const n=String(l.lastCustomer||'').trim(); if(n&&!m.has(n.toLowerCase())) m.set(n.toLowerCase(),n); }
+  return [...m.values()].sort((x,y)=>x.localeCompare(y,'de'));
+}
+// Verkauf eines Dörrpilz-Lots buchen (Kunde ist Pflicht, damit die Rückverfolgbarkeit stimmt).
+function bookLotSale(lotId,q,kunde){
+  const l=by('lots',lotId); if(!l) return alert('Lot nicht gefunden.')||false;
+  kunde=String(kunde||'').replace(/;/g,',').trim(); q=Number(q)||0;
+  if(!kunde){ alert('Bitte einen Kunden eintragen.'); return false; }
+  if(q<=0||!Number.isInteger(q)){ alert('Ungültige Anzahl.'); return false; }
+  if(q>(Number(l.qty)||0)){ alert('Nicht genug Bestand (vorhanden: '+(Number(l.qty)||0)+').'); return false; }
+  l.qty-=q; l.lastSaleDate=today(); l.lastCustomer=kunde; if(l.qty<=0){l.status='verkauft';l.soldAt=today();}
+  archiveLog('lots',l.id,'verkauft','Verkauf buchen; Anzahl: '+q+'; Kunde: '+kunde);
+  return true;
+}
+function addSale(){ if(bookLotSale(saleLot.value,saleQty.value,saleCustomer.value)){ saleCustomer.value=''; save('Verkauf gebucht'); } }
+function scanSellLot(id){
+  if(!bookLotSale(id,el('scanLotQty')?.value,el('scanLotCustomer')?.value)) return;
+  closeQrAction(); save('Verkauf gebucht');
+}
 function addDueb(){
 let dt=(el('duebSourceType')?.value||'kb');
 let count=+duebCount.value||1;
@@ -6131,7 +6154,8 @@ function openQrAction(area,id){
     actions += `<button class="primary" onclick="scanGoMake('lager','bucket','${escHtml(escJs(id))}')">Dörrpilze abpacken</button>`;
     actions += `<button class="secondary" onclick="st('buckets','${escHtml(escJs(id))}','aufgebraucht'); closeQrAction();">Eimer aufgebraucht</button>`;
   }
-  setHTML('qrActionContent', `<div class="qr-action-panel"><strong>${name}</strong><br>ID: ${esc(id)}<br>${item.date?'Datum: '+fmt(item.date)+'<br>':''}Bestand/Anzahl: ${qty}<br>Status: ${badge(item.status||'–')}</div>
+  const lotSale=area==='lots'?(qty>0&&!isArchivedStatus(item.status)?`<div class="card" style="box-shadow:none;margin-bottom:10px"><strong>Verkauf abbuchen</strong><div class="muted" style="margin-bottom:6px">Bestand: ${qty} Packung(en)</div><div class="form"><div><label>Kunde</label><input id="scanLotCustomer" list="customerList" autocomplete="off" placeholder="Name eingeben …"></div><div><label>Anzahl</label><input id="scanLotQty" type="number" min="1" max="${qty}" value="1"></div></div><button class="primary" onclick="scanSellLot('${escHtml(escJs(id))}')">Verkauf buchen</button></div>`:'<div class="muted" style="margin-bottom:10px">Kein Bestand mehr in diesem Lot – Verkauf nicht möglich.</div>'):'';
+  setHTML('qrActionContent', `${lotSale}<div class="qr-action-panel"><strong>${name}</strong><br>ID: ${esc(id)}<br>${item.date?'Datum: '+fmt(item.date)+'<br>':''}Bestand/Anzahl: ${qty}<br>Status: ${badge(item.status||'–')}</div>
     ${scanHarvestFirst}
     <div class="form"><div><label>Status ändern</label><select id="qrNewStatus">${opts}</select></div></div>
     <div class="scan-actions"><button class="primary" onclick="st('${area}','${escHtml(escJs(id))}',el('qrNewStatus').value); closeQrAction();">Status speichern</button><button class="secondary" onclick="showHistory('${area}','${escHtml(escJs(id))}')">Historie anzeigen</button></div>
@@ -7393,7 +7417,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.113'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.114'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
