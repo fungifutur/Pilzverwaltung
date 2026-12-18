@@ -619,7 +619,8 @@ describe('Pilzverwaltung 1.5.108 gegen PostgreSQL', { skip }, () => {
     const a = await A.req('GET', '/api/data'); const doc = a.json;
     doc.lots = (doc.lots || []).concat([
       { id: 'LOT-P1', sku: 'DOERR_TEST', product: 'Kräuterseitling', qty: 5, packDate: '2026-01-01' },
-      { id: 'LOT-P2', sku: 'DOERR_TEST', product: 'Kräuterseitling', qty: 10, packDate: '2026-02-01' }]);
+      { id: 'LOT-P2', sku: 'DOERR_TEST', product: 'Kräuterseitling', qty: 10, packDate: '2026-02-01' },
+      { id: 'LOT-H1', sku: 'HAENDLER_TEST_h', product: 'Shiitake', qty: 6, packDate: '2026-01-05' }]);
     assert.equal((await A.req('POST', '/api/data', { body: doc, headers: { 'x-data-version': a.headers.get('x-data-version') } })).status, 200);
     const call = (body, token = 'portal-test-token') => fetch(BASE + '/api/portal/delivery', { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) });
     assert.equal((await call({ reference: 'LS-T1', items: [{ sku: 'DOERR_TEST', quantity: 1 }] }, 'falsch')).status, 401, 'falscher Schlüssel');
@@ -636,6 +637,9 @@ describe('Pilzverwaltung 1.5.108 gegen PostgreSQL', { skip }, () => {
     const arch = d.archive.filter(x => x.itemId === 'LOT-P1' && x.action === 'verkauft');
     assert.equal(arch.length, 1); assert.match(arch[0].details, /Anzahl: 5; Kunde: Coop Bern;/);
     assert.equal((d.portalSales || []).length, 1, 'Verkauf ist gespeichert');
+    const rh = await (await call({ reference: 'LS-T2', customer: 'Migros', items: [{ sku: 'HAENDLER_TEST', quantity: 2 }] })).json();
+    assert.equal(rh.items[0].usedSku, 'HAENDLER_TEST_h', 'Händler-SKU wird der _h-SKU zugeordnet');
+    assert.equal((await A.req('GET', '/api/data')).json.lots.find(x => x.id === 'LOT-H1').qty, 4);
   });
   it('Abmelden beendet die Sitzung; Passwortwechsel macht Sitzungen ungültig', async () => {
     const C = new Browser('10.0.0.5'); C.cookies.pilz_device = A.cookies.pilz_device;
