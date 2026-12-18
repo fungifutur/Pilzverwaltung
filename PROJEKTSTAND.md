@@ -1,3 +1,10 @@
+# Version 1.5.115 – iPhone/iPad: Kundenvorschläge und Eingabefelder
+
+- **Kundenvorschläge mit eigener Liste:** Die bisherige Browser-Auswahl («datalist») arbeitet auf iPhone und iPad unzuverlässig. Jetzt erscheint unter dem Feld «Kunde» eine eigene, antippbare Liste (bei «Verkauf abbuchen» und im QR-Scan-Fenster). Sie filtert beim Tippen («z» zeigt «Zukunft AG», «Zürich Bio» …) und füllt das Feld beim Antippen.
+- **Kein Hineinzoomen mehr:** Auf Touch-Geräten haben alle Eingabefelder 16 px Schrift. Bei kleinerer Schrift zoomt iOS beim Antippen in die Seite, was Fenster und Listen verschiebt.
+
+Vorherige Version 1.5.114:
+
 # Version 1.5.114 – Verkauf per QR-Scan, Kundenvorschläge
 
 - **QR-Scan eines Dörrpilz-Lots:** Ganz oben im Scan-Fenster steht jetzt **«Verkauf abbuchen»** mit den Feldern **Kunde** und **Anzahl** und dem Knopf «Verkauf buchen». Darunter folgen wie bisher Infos, Status und Historie. Bei einem Lot ohne Bestand erscheint stattdessen ein Hinweis.
