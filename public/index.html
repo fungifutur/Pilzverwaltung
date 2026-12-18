@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.104</title>
+<title>Pilzverwaltung Serverversion 1.5.105</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.104</h1>
+<h1>Pilzverwaltung – Version 1.5.105</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -580,30 +580,13 @@ nav button.top-link{font-weight:bold}
 </div>
 
 <div class="card">
+<h3>Abgepackte Lots</h3>
+<table><thead><tr><th>Lot</th><th>SKU</th><th>Eimer</th><th>Produkt</th><th>MHD</th><th>Bestand Packungen</th><th>Status</th><th>Aktion</th></tr></thead><tbody id="lotRows"></tbody></table>
+</div>
+
+<div class="card">
 <h3>Eimer</h3>
 <table><thead><tr><th>Eimer-ID</th><th>Produkt</th><th>Einfülldatum</th><th>Status</th><th>Aktion</th></tr></thead><tbody id="bucketRows"></tbody></table>
-</div>
-
-<div class="card">
-<h3>Massenbearbeitung Dörrpilz-Lots</h3>
-<p class="muted">Wähle unten einzelne Lots aus und ändere diese gesammelt.</p>
-<div class="form">
-<div>
-<label>Aktion</label>
-<select id="bulkLotAction">
-<option value="verkauft">verkaufen / ausbuchen</option>
-<option value="archiviert">archivieren</option>
-<option value="kontaminiert">kontaminiert</option>
-</select>
-</div>
-</div>
-<button class="primary" onclick="bulkUpdateLots()">Ausgewählte Lots bearbeiten</button>
-<button class="secondary" onclick="clearLotSelection()">Auswahl löschen</button>
-</div>
-
-<div class="card">
-<h3>Abgepackte Lots</h3>
-<table><thead><tr><th>Auswahl</th><th>Lot</th><th>SKU</th><th>Eimer</th><th>Produkt</th><th>MHD</th><th>Bestand Packungen</th><th>Status</th><th>Aktion</th></tr></thead><tbody id="lotRows"></tbody></table>
 </div>
 </section>
 
@@ -3746,8 +3729,7 @@ let lotDates = Array.from(new Set(lotBase.map(x=>x.date).filter(Boolean))).sort(
 setOptions('lotDateFilter', '<option value="">Alle Daten</option>' + lotDates.map(d=>`<option value="${d}" ${d===currentLotDate?'selected':''}>${fmt(d)}</option>`).join(''));
 let lotRowsData = currentLotDate ? lotBase.filter(x=>x.date===currentLotDate) : lotBase;
 setHTML('lotRows', lotRowsData.map(x=>`<tr>
-<td><input type="checkbox" class="lotBulkCheck" value="${x.id}"></td>
-<td>${esc(x.id)}</td><td>${esc(x.sku||'–')}</td><td>${esc(x.bucket)}</td><td>${esc(x.product)}</td><td>${fmt(x.mhd)}</td><td>${esc(x.qty)}</td><td>${badge(x.status)}</td><td><button class="secondary" onclick="editItem('lots','${x.id}')">Bearbeiten</button> <button class="secondary" onclick="showHistory('lots','${x.id}')">Historie</button> <button class="secondary" onclick="dlOpenForLot('${x.id}')">Etiketten</button> <button class="secondary" onclick="sellItem('lots','${x.id}')">Verkaufen</button> <button class="secondary" onclick="contamItem('lots','${x.id}')">Konti</button></td></tr>`).join(''));
+<td>${esc(x.id)}</td><td>${esc(x.sku||'–')}</td><td>${esc(x.bucket)}</td><td>${esc(x.product)}</td><td>${fmt(x.mhd)}</td><td>${esc(x.qty)}</td><td>${badge(x.status)}</td><td><button class="secondary" onclick="editItem('lots','${x.id}')">Bearbeiten</button> <button class="secondary" onclick="showHistory('lots','${x.id}')">Historie</button> <button class="secondary" onclick="dlOpenForLot('${x.id}')">Etiketten</button> <button class="secondary" onclick="contamItem('lots','${x.id}')">Konti</button></td></tr>`).join(''));
 
 try{ renderDriedLabels(); }catch(e){ console.error('renderDriedLabels',e); showRenderError('Dörrpilz-Etiketten',e); }
 scheduleContamBadge();
@@ -3881,7 +3863,7 @@ setOptions('harvSub', opts(activeItems(db.sub),x=>x.id+' – '+x.strain));
 // Dörrpilze
 setOptions('packBucket', (db.buckets||[]).filter(x=>!['archiviert','aufgebraucht','kontaminiert','verkauft','verbraucht'].includes(String(x.status||''))).map(x=>`<option value="${x.id}">${esc(x.id)} – ${esc(x.product)}</option>`).join(''));
 try{ renderPackMixList(); }catch(e){ console.error('renderPackMixList',e); showRenderError('Dörrpilz-Abpacken',e); }
-setOptions('saleLot', db.lots.filter(x=>x.qty>0 && x.status!=='verkauft').map(x=>`<option value="${x.id}">${esc(x.id)} Bestand ${x.qty}</option>`).join(''));
+setOptions('saleLot', activeItems(db.lots).filter(x=>x.qty>0).map(x=>`<option value="${x.id}">${esc(x.id)} Bestand ${x.qty}</option>`).join(''));
 
 // Holzstämme
 let logType=(el('logSourceType')?.value||'dowel');
@@ -4181,39 +4163,6 @@ if(t==='kb') markSourceUsage('kb',src.id,!!el('subSourceUsedUp')?.checked,'Körn
 save('Substratsäcke erstellt'); if(orderProductionContext&&orderProductionContext.area==='sub') finishOrderProduction('sub',_createdSub);
 }
 
-
-function getSelectedLotIds(){
-  return Array.from(document.querySelectorAll('.lotBulkCheck:checked')).map(x=>x.value);
-}
-
-function clearLotSelection(){
-  document.querySelectorAll('.lotBulkCheck').forEach(x=>x.checked=false);
-}
-
-function bulkUpdateLots(){
-  const ids = getSelectedLotIds();
-  if(!ids.length) return alert('Bitte mindestens ein Lot auswählen.');
-
-  const action = bulkLotAction.value;
-  const bulkKunde = action==='verkauft' ? askSaleCustomer() : '';
-
-  ids.forEach(id=>{
-    const l = by('lots', id);
-    if(!l.id) return;
-
-    if(action === 'verkauft'){
-      archiveLog('lots', id, 'verkauft', 'Massenbearbeitung; Anzahl: '+(l.qty||1)+(bulkKunde?'; Kunde: '+bulkKunde:''));
-      if(bulkKunde) l.lastCustomer=bulkKunde;
-      l.qty = 0;
-      l.status = 'verkauft';
-    } else {
-      l.status = action;
-      archiveLog('lots', id, action, 'Massenbearbeitung');
-    }
-  });
-
-  save();
-}
 
 function getSelectedSubIds(){
   return Array.from(document.querySelectorAll('#subRows .subBulkCheck:checked')).map(x=>x.value);
@@ -7327,7 +7276,7 @@ function tgdExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.104'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.105'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
