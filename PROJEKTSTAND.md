@@ -1,3 +1,12 @@
+# Version 1.5.105 – Dörrpilz-Lager aufgeräumt
+
+- **Verkauf abbuchen:** Die Lot-Auswahl zeigt nur noch **aktive** Lots. Bisher erschienen auch archivierte/aufgebrauchte Lots mit Restbestand (z. B. ein altes «LOT-2026-0034 Bestand 16» neben «LOT-2026-0034-001»), die in der Tabelle «Abgepackte Lots» nicht zu sehen waren.
+- **Abgepackte Lots:** Der Knopf **«Verkaufen»** ist entfernt (Ausbuchen nur noch über «Verkauf abbuchen» mit Kunde). Die Spalte «Auswahl» ist entfernt.
+- Die Karte **«Massenbearbeitung Dörrpilz-Lots»** ist entfernt.
+- Die **Eimer-Liste** steht jetzt ganz unten, nach den abgepackten Lots.
+
+Vorherige Version 1.5.104:
+
 # Version 1.5.104 – Testgruppen laufend / beendet
 
 - Der Reiter **«Testgruppen-Auswertung»** heisst jetzt **«Testgruppen laufend»** und zeigt nur noch Gruppen mit mindestens einem aktiven Sack.
