@@ -1,3 +1,11 @@
+# Version 1.5.114 – Verkauf per QR-Scan, Kundenvorschläge
+
+- **QR-Scan eines Dörrpilz-Lots:** Ganz oben im Scan-Fenster steht jetzt **«Verkauf abbuchen»** mit den Feldern **Kunde** und **Anzahl** und dem Knopf «Verkauf buchen». Darunter folgen wie bisher Infos, Status und Historie. Bei einem Lot ohne Bestand erscheint stattdessen ein Hinweis.
+- **Kunde ist Pflicht** (auch bei «Verkauf abbuchen» im Dörrpilz-Lager), damit jeder Verkauf rückverfolgbar ist. Die Anzahl muss eine ganze Zahl und höchstens der Bestand sein.
+- **Kundenvorschläge:** Im Feld «Kunde» erscheinen bereits erfasste Kunden (aus allen gebuchten Dörrpilz-Verkäufen, auch aus dem Lieferportal) als Auswahl. Schon mit einem Buchstaben, zum Beispiel «z», wird «Zukunft AG» vorgeschlagen.
+
+Vorherige Version 1.5.113:
+
 # Version 1.5.113 – Eingebaute Produkte einem Bereich zuweisen
 
 - Im Menü **WooCommerce Sync** (Karte «Lokaler Produktkatalog / Bestandsart») gibt es unter der Tabelle neu den Abschnitt **«Eingebaute Produkte ohne Bereich»**. Er listet die alten Stammdaten-Produkte, die unter «Sonstige / nicht zugeordnet» stehen, weil ihre SKU zu keinem Muster passt (z. B. Risotto/Bramata, Jerky, Reishi-Stücke, Experimentiersets).
