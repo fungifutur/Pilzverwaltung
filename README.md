@@ -1,3 +1,9 @@
+# Version 1.5.107 – Pilzart bei «Verkauf abbuchen»
+
+- In der Auswahl **«Lot / Packung»** bei «Verkauf abbuchen» steht hinter dem Bestand jetzt die **Pilzart** (z. B. «LOT-2026-0035 Bestand 12 – Kräuterseitling»). Die Suche über dem Dropdown findet auch nach der Pilzart.
+
+Vorherige Version 1.5.106:
+
 # Version 1.5.106 – Dörrpilz-Verkäufe (Rückverfolgbarkeit)
 
 - Neuer Reiter **«Dörrpilz-Verkäufe»** (Menü Verkauf, unter «Dörrpilz-Lager») für die Lebensmittelkontrolle: alle verkauften Dörrpilz-Packungen mit **Datum, Lot, Produkt, SKU, Eimer, Abpackdatum, MHD, Anzahl und Empfänger**.

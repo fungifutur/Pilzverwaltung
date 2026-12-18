@@ -1,3 +1,9 @@
+# Version 1.5.107 – Pilzart bei «Verkauf abbuchen»
+
+- Lot-Auswahl bei «Verkauf abbuchen» zeigt hinter dem Bestand die Pilzart (`x.product`); Suche nutzt den Optionstext und findet sie damit ebenfalls.
+
+Vorherige Version 1.5.106:
+
 # Version 1.5.106 – Dörrpilz-Verkäufe (Rückverfolgbarkeit)
 
 - Neuer Reiter **«Dörrpilz-Verkäufe»** (Menü Verkauf, unter «Dörrpilz-Lager») für die Lebensmittelkontrolle: alle verkauften Dörrpilz-Packungen mit **Datum, Lot, Produkt, SKU, Eimer, Abpackdatum, MHD, Anzahl und Empfänger**.
