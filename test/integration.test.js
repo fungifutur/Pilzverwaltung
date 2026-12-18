@@ -48,7 +48,7 @@ const wooOrder = (id, status, items = [{ id: id * 10, name: 'Körnerbrut', sku: 
 });
 const until = async (fn, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('Zeitüberschreitung'); await new Promise(r => setTimeout(r, 100)); } };
 
-describe('Pilzverwaltung 1.5.109 gegen PostgreSQL', { skip }, () => {
+describe('Pilzverwaltung 1.5.110 gegen PostgreSQL', { skip }, () => {
   let server, serverLog = '', pg, db, wooServer, wooStock = {}, wooFail = false, wooOrdersProcessing = [];
   const A = new Browser('10.0.0.1');      // Hauptgerät
   const B = new Browser('10.0.0.2');      // zweites Gerät
@@ -640,6 +640,17 @@ describe('Pilzverwaltung 1.5.109 gegen PostgreSQL', { skip }, () => {
     const rh = await (await call({ reference: 'LS-T2', customer: 'Migros', items: [{ sku: 'HAENDLER_TEST', quantity: 2 }] })).json();
     assert.equal(rh.items[0].usedSku, 'HAENDLER_TEST_h', 'Händler-SKU wird der _h-SKU zugeordnet');
     assert.equal((await A.req('GET', '/api/data')).json.lots.find(x => x.id === 'LOT-H1').qty, 4);
+    // Zurückbuchen (Lieferschein in der Pilzverwaltung rückgängig machen)
+    assert.equal((await A.req('POST', '/api/portal/reverse', { body: { reference: 'LS-T2' } })).status, 200);
+    assert.equal((await A.req('POST', '/api/portal/reverse', { body: { reference: 'LS-T2' } })).status, 404, 'zweites Zurückbuchen nicht möglich');
+    const rv = await A.req('POST', '/api/portal/reverse', { body: { reference: 'LS-T1' } }); assert.equal(rv.status, 200);
+    const d2 = (await A.req('GET', '/api/data')).json;
+    assert.equal(d2.lots.find(x => x.id === 'LOT-H1').qty, 6);
+    const p1 = d2.lots.find(x => x.id === 'LOT-P1'); assert.equal(p1.qty, 5); assert.equal(p1.status, 'lagernd');
+    assert.equal(d2.lots.find(x => x.id === 'LOT-P2').qty, 10);
+    assert.ok(d2.archive.filter(x => x.itemId === 'LOT-P1' && x.action === 'verkauft').every(x => x.reversed), 'Verkauf als zurückgebucht markiert');
+    const again = await (await call({ reference: 'LS-T1', customer: 'Coop', items: [{ sku: 'DOERR_TEST', quantity: 2 }] })).json();
+    assert.equal(again.duplicate, false, 'nach dem Zurückbuchen darf dieselbe Nummer erneut ausbuchen');
   });
   it('Abmelden beendet die Sitzung; Passwortwechsel macht Sitzungen ungültig', async () => {
     const C = new Browser('10.0.0.5'); C.cookies.pilz_device = A.cookies.pilz_device;
