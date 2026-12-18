@@ -1632,7 +1632,7 @@ async function handleApi(req, res) {
     try {
       const body=await readJson(req);
       const reference=String(body.reference||'').trim().slice(0,80);
-      const customer=String(body.customer||'').replace(/[;\u0000\r\n]/g,' ').trim().slice(0,120)||'(kein Kunde erfasst)';
+      const customer=String(body.customer||'').replace(/[;\u0000\r\n]/g,' ').replace(/\s+/g,' ').trim().slice(0,120)||'(kein Kunde erfasst)';
       const date=/^\d{4}-\d{2}-\d{2}$/.test(String(body.date||''))?String(body.date):new Date().toISOString().slice(0,10);
       if(!reference) return sendJson(res,400,{error:'reference (Lieferscheinnummer) fehlt.'});
       const items=(Array.isArray(body.items)?body.items:[]).slice(0,200).map(i=>({sku:String(i.sku||'').trim(),quantity:Number(i.quantity)})).filter(i=>i.sku&&Number.isFinite(i.quantity)&&i.quantity>0);
