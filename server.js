@@ -9,7 +9,7 @@ let QRCode = null;
 try { ({ Pool } = require('pg')); } catch (_) { Pool = null; }
 try { QRCode = require('qrcode'); } catch (_) { QRCode = null; }
 
-const APP_VERSION = '1.5.107';
+const APP_VERSION = '1.5.108';
 const PORT = Number(process.env.PORT || 3000);
 const wooReconcileProgress = new Map();
 
@@ -27,6 +27,7 @@ const WC_STORE_URL = (process.env.WC_STORE_URL || '').replace(/\/$/, '');
 const WC_CONSUMER_KEY = process.env.WC_CONSUMER_KEY || '';
 const WC_CONSUMER_SECRET = process.env.WC_CONSUMER_SECRET || '';
 const WC_WEBHOOK_SECRET = process.env.WC_WEBHOOK_SECRET || '';
+const PORTAL_API_TOKEN = process.env.PORTAL_API_TOKEN || '';   // Schlüssel für das bexio-Lieferportal (Ausbuchung von Dörrpilzen)
 const WC_TIMEOUT_MS = Number(process.env.WC_TIMEOUT_MS || 30000);
 const ALERT_WEBHOOK_URL = process.env.ALERT_WEBHOOK_URL || '';   // optional: Slack/ntfy/Discord-kompatibler Webhook
 const DEVICE_COOKIE = 'pilz_device';
@@ -52,10 +53,10 @@ const MIME = {
 
 const DEFAULT_DB = {
   dk: [], petri: [], lc: [], kb: [], mix: [], sub: [], harv: [], buckets: [], lots: [], goods: [], logs: [],
-  archive: [], minStocks: [], testGroups: [], masterCultures: [], productCatalog: [], storageLocations: [], stockTransactions: [], wooOrders: [], wooReservations: [], wooSyncLog: [], productionRequests: [], personalTasks: [], personalTaskCategories: [], driedSpecies: [], protocolTopics: [], protocolEntries: [], contamDismissed: [], contamSettings: {}, masterCounters: {}
+  archive: [], minStocks: [], testGroups: [], masterCultures: [], productCatalog: [], storageLocations: [], stockTransactions: [], wooOrders: [], wooReservations: [], wooSyncLog: [], portalSales: [], productionRequests: [], personalTasks: [], personalTaskCategories: [], driedSpecies: [], protocolTopics: [], protocolEntries: [], contamDismissed: [], contamSettings: {}, masterCounters: {}
 };
 // Sammlungen, die der Server führt bzw. die der Browser nicht überschreiben darf.
-const SERVER_OWNED_KEYS = ['wooOrders', 'wooReservations', 'wooSyncLog'];
+const SERVER_OWNED_KEYS = ['wooOrders', 'wooReservations', 'wooSyncLog', 'portalSales'];
 
 let pool = null;
 function pgSslConfig() {
@@ -1310,6 +1311,45 @@ function rebuildProcessingReservations(db) {
   if(drop.size) db.wooReservations=db.wooReservations.filter(r=>!drop.has(r));
 }
 
+// Ausbuchung durch das bexio-Lieferportal: Dörrpilz-Packungen (Lots) nach SKU, ältestes Lot zuerst; einfache Stückbestände direkt.
+// Idempotent über die Lieferscheinnummer: derselbe Lieferschein bucht nie doppelt.
+function applyPortalDelivery(db, { reference, customer, date, items }) {
+  if (!Array.isArray(db.portalSales)) db.portalSales = [];
+  if (!Array.isArray(db.archive)) db.archive = [];
+  const existing = db.portalSales.find(x => x.reference === reference);
+  if (existing) return { duplicate: true, sale: existing };
+  const sale = { reference, customer, date, createdAt: new Date().toISOString(), items: [] };
+  for (const it of items) {
+    const out = { sku: it.sku, requested: it.quantity, booked: 0, shortage: 0, allocations: [] };
+    let left = it.quantity;
+    const cat = catalogItem(db, it.sku);
+    if (cat && cat.stockMode === 'simple') {
+      const free = Math.max(0, (Number(cat.qty) || 0) - reservedSimpleQty(db, it.sku, null));
+      const take = Math.min(left, free);
+      if (take > 0) { cat.qty = (Number(cat.qty) || 0) - take; out.allocations.push({ collection: 'productCatalog', batchId: cat.id, qty: take }); left -= take; }
+    } else {
+      const lots = batchRowsForSkuRaw(db, it.sku).filter(b => b.collection === 'lots');
+      for (const b of lots) {
+        if (left <= 0) break;
+        const lot = (db.lots || []).find(l => String(l.id) === String(b.id));
+        if (!lot) continue;
+        const free = Math.max(0, qtyOrOne(lot.qty) - reservedQtyForBatch(db, 'lots', lot.id, null));
+        const take = Math.min(left, free);
+        if (take <= 0) continue;
+        lot.qty = qtyOrOne(lot.qty) - take;
+        lot.lastSaleDate = date; lot.lastCustomer = customer;
+        if (lot.qty <= 0) { lot.status = 'verkauft'; lot.soldAt = date; }
+        db.archive.push({ date, type: 'lots', itemId: lot.id, action: 'verkauft', details: `Verkauf buchen; Anzahl: ${take}; Kunde: ${customer}; Lieferschein ${reference} (bexio-Lieferportal)` });
+        out.allocations.push({ collection: 'lots', batchId: lot.id, qty: take });
+        left -= take;
+      }
+    }
+    out.booked = it.quantity - left; out.shortage = left;
+    sale.items.push(out);
+  }
+  db.portalSales.push(sale);
+  return { duplicate: false, sale };
+}
 function consumeOrderReservations(db, orderId) {
   for (const r of (db.wooReservations||[]).filter(r=>String(r.orderId)===String(orderId)&&r.status==='reserved')) {
     if(r.collection==='productCatalog') {
@@ -1583,6 +1623,36 @@ async function handleApi(req, res) {
     }
   }
 
+  if (url.pathname === '/api/portal/delivery') {
+    // Nur für das bexio-Lieferportal: eigener Schlüssel (PORTAL_API_TOKEN), unabhängig vom App-Passwort.
+    if (req.method !== 'POST') return sendJson(res,405,{error:'Nur POST erlaubt.'});
+    if (!PORTAL_API_TOKEN) return sendJson(res,503,{error:'PORTAL_API_TOKEN ist nicht gesetzt.'});
+    const hdr=req.headers.authorization||'';
+    if(!hdr.startsWith('Bearer ')||!safeEqual(hdr.slice(7),PORTAL_API_TOKEN)) return sendJson(res,401,{error:'Ungültiger Schlüssel.'});
+    try {
+      const body=await readJson(req);
+      const reference=String(body.reference||'').trim().slice(0,80);
+      const customer=String(body.customer||'').replace(/[;\u0000\r\n]/g,' ').trim().slice(0,120)||'(kein Kunde erfasst)';
+      const date=/^\d{4}-\d{2}-\d{2}$/.test(String(body.date||''))?String(body.date):new Date().toISOString().slice(0,10);
+      if(!reference) return sendJson(res,400,{error:'reference (Lieferscheinnummer) fehlt.'});
+      const items=(Array.isArray(body.items)?body.items:[]).slice(0,200).map(i=>({sku:String(i.sku||'').trim(),quantity:Number(i.quantity)})).filter(i=>i.sku&&Number.isFinite(i.quantity)&&i.quantity>0);
+      if(!items.length) return sendJson(res,400,{error:'Keine gültigen Positionen (sku, quantity).'});
+      await ensurePostgres();
+      const out=await withStateLock(async()=>{
+        const db=await readData(); const before=JSON.parse(JSON.stringify(db));
+        const r=applyPortalDelivery(db,{reference,customer,date,items});
+        if(!r.duplicate){
+          addSyncLog(db,{sku:'*',reason:`Lieferportal ${reference}`,status:'info',message:`Ausbuchung für ${customer}: `+r.sale.items.map(i=>`${i.sku} ${i.booked}/${i.requested}`).join(', ')});
+          await writeData(db,'server_limited');
+          const syncResults=await syncChangedSkus(before,db,`Lieferportal ${reference}`);
+          await persistSyncLog(db);
+        }
+        return r;
+      });
+      const shortages=out.sale.items.filter(i=>i.shortage>0).map(i=>({sku:i.sku,missing:i.shortage}));
+      return sendJson(res,200,{ok:true,duplicate:out.duplicate,reference,items:out.sale.items,shortages});
+    } catch(err){ return failJson(res,err,500,'Ausbuchung fehlgeschlagen.'); }
+  }
   if (url.pathname === '/api/health') {
     // Öffentlich und ohne Daten. Mit ?strict=1 antwortet er bei Problemen mit 503 (für Uptime-Monitore).
     try {

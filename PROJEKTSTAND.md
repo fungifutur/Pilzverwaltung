@@ -1,3 +1,15 @@
+# Version 1.5.108 – Schnittstelle für das bexio-Lieferportal (Ausbuchung Dörrpilze)
+
+- Neue geschützte Schnittstelle `POST /api/portal/delivery`. Das bexio-Lieferportal meldet damit beim Erstellen eines Lieferscheins die verkauften Positionen (`reference` = Lieferscheinnummer, `customer`, `date`, `items` mit `sku` und `quantity`).
+- Die Pilzverwaltung bucht die Packungen **über die SKU** aus: **ältestes Lot zuerst**; Mengen, die für Webshop-Bestellungen reserviert sind, bleiben unberührt. Einfache Stückbestände (Produktkatalog) werden direkt reduziert. Ein leeres Lot wird auf «verkauft» gesetzt.
+- Jede Ausbuchung erscheint im Reiter **«Dörrpilz-Verkäufe»** mit Lot, Kunde und Lieferscheinnummer (Quelle «Direkt») und wird an WooCommerce gemeldet (Bestandsabgleich wie bei Bestellungen).
+- **Doppelbuchungs-Schutz:** dieselbe Lieferscheinnummer bucht nur einmal aus (Wiederholung ergibt `duplicate: true`).
+- **Zu wenig Bestand:** es wird so viel ausgebucht wie vorhanden; die Antwort enthält `shortages` (SKU und fehlende Menge) als Warnung. Unbekannte SKU: `booked: 0`.
+- Schutz: eigener Schlüssel in der Render-Umgebungsvariable **`PORTAL_API_TOKEN`** (als `Authorization: Bearer …`). Ohne gesetzten Schlüssel antwortet die Schnittstelle mit 503. Das App-Passwort wird nicht verwendet.
+- Neuer serverseitiger Speicher `portalSales` (vom Browser nicht überschreibbar).
+
+Vorherige Version 1.5.107:
+
 # Version 1.5.107 – Pilzart bei «Verkauf abbuchen»
 
 - Lot-Auswahl bei «Verkauf abbuchen» zeigt hinter dem Bestand die Pilzart (`x.product`); Suche nutzt den Optionstext und findet sie damit ebenfalls.
