@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.111</title>
+<title>Pilzverwaltung Serverversion 1.5.112</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.111</h1>
+<h1>Pilzverwaltung – Version 1.5.112</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -3711,6 +3711,7 @@ setHTML('mixRows', db.mix.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.name)}</t
 let currentSubDate = el('subDateFilter')?.value || '';
 let subAllActive = activeSubItems();
 let subDates = Array.from(new Set(subAllActive.map(x=>x.date).filter(Boolean))).sort();
+if(currentSubDate && !subDates.includes(currentSubDate)) currentSubDate = '';   // Datum ohne aktive Säcke fällt aus dem Filter (kein leerer Filter)
 setOptions('subDateFilter', '<option value="">Alle Daten</option>' + subDates.map(d=>`<option value="${d}" ${d===currentSubDate?'selected':''}>${fmt(d)}</option>`).join(''));
 let subDateFiltered = currentSubDate ? subAllActive.filter(x=>x.date===currentSubDate) : subAllActive;
 setHTML('subSummary', stockSummaryDropdown('sub', subDateFiltered, x=>qtyOrOne(x.qty)));
@@ -4521,7 +4522,7 @@ function renderDriedLabels(){
   dlEnsureSpecies();
   const lotSel=el('dlLot'); if(!lotSel) return;
   const keep=lotSel.value;
-  const lots=(db.lots||[]).filter(x=>!['archiviert','kontaminiert'].includes(String(x.status||'')));
+  const lots=(db.lots||[]).filter(x=>!['archiviert','kontaminiert','verkauft','aufgebraucht'].includes(String(x.status||'')) && Number(x.qty)>0);   // nur Lots mit Packungen im Bestand
   const lotHtml=lots.slice().reverse().map(x=>`<option value="${escHtml(x.id)}">${escHtml(x.id)} – ${escHtml(x.product||'')} (${escHtml(String(x.qty??''))} Pack.)</option>`).join('');
   if(lotSel._optHtml!==lotHtml || lotSel._optDom!==lotSel.innerHTML){ lotSel.innerHTML=lotHtml; lotSel._optHtml=lotHtml; lotSel._optDom=lotSel.innerHTML; }
   if(keep && lots.some(x=>x.id===keep)) lotSel.value=keep;
@@ -7365,7 +7366,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.111'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.112'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
