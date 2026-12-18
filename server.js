@@ -1320,15 +1320,19 @@ function applyPortalDelivery(db, { reference, customer, date, items }) {
   if (existing) return { duplicate: true, sale: existing };
   const sale = { reference, customer, date, createdAt: new Date().toISOString(), items: [] };
   for (const it of items) {
-    const out = { sku: it.sku, requested: it.quantity, booked: 0, shortage: 0, allocations: [] };
+    // Das Lieferportal kennt die Händler-SKU (z. B. «Post_get_20g»), die Pilzverwaltung arbeitet mit der Endkunden-SKU mit «_h» (z. B. «Post_get_20g_h»).
+    // Zuerst wird deshalb die SKU mit «_h» gesucht, danach die SKU genau wie gemeldet.
+    const candidates = /_h$/i.test(it.sku) ? [it.sku] : [it.sku + '_h', it.sku];
+    const useSku = candidates.find(c => catalogItem(db, c) || batchRowsForSkuRaw(db, c).some(b => b.collection === 'lots')) || it.sku;
+    const out = { sku: it.sku, usedSku: useSku, requested: it.quantity, booked: 0, shortage: 0, allocations: [] };
     let left = it.quantity;
-    const cat = catalogItem(db, it.sku);
+    const cat = catalogItem(db, useSku);
     if (cat && cat.stockMode === 'simple') {
-      const free = Math.max(0, (Number(cat.qty) || 0) - reservedSimpleQty(db, it.sku, null));
+      const free = Math.max(0, (Number(cat.qty) || 0) - reservedSimpleQty(db, useSku, null));
       const take = Math.min(left, free);
       if (take > 0) { cat.qty = (Number(cat.qty) || 0) - take; out.allocations.push({ collection: 'productCatalog', batchId: cat.id, qty: take }); left -= take; }
     } else {
-      const lots = batchRowsForSkuRaw(db, it.sku).filter(b => b.collection === 'lots');
+      const lots = batchRowsForSkuRaw(db, useSku).filter(b => b.collection === 'lots');
       for (const b of lots) {
         if (left <= 0) break;
         const lot = (db.lots || []).find(l => String(l.id) === String(b.id));
