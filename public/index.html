@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.112</title>
+<title>Pilzverwaltung Serverversion 1.5.113</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.112</h1>
+<h1>Pilzverwaltung – Version 1.5.113</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -947,6 +947,7 @@ nav button.top-link{font-weight:bold}
 <p class="muted">Zusätzliche/importierte Produkte werden hier Bereich und Bestandsart zugeordnet. Auto-Sync wird zentral oben für alle SKUs verwaltet.</p>
 <div id="localCatalogFilter" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:6px 0"></div>
 <div id="localCatalogRows"></div>
+<div id="localCatalogBuiltin"></div>
 </div>
 <div class="card">
 <h3>Set-Rezepte (Stücklisten)</h3>
@@ -2122,6 +2123,32 @@ function renderLocalCatalog(){
   setHTML('localCatalogFilter',`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${localCatalogOnlyUnassigned?'checked':''} onchange="localCatalogOnlyUnassigned=this.checked;localCatalogKeep.clear();renderLocalCatalog()"> Nur nicht zugeordnete Produkte zeigen</label><span class="muted">${unCount} nicht zugeordnet · ${all.length} im Katalog insgesamt</span>`);
   const rows=list.map(p=>`<tr><td><strong>${escHtml(p.sku)}</strong><br><span class="muted">${escHtml(p.name||'')}</span></td><td><select onchange="updateCatalogField('${p.id}','area',this.value)"><option value="unassigned">nicht zugeordnet</option><option value="rawmaterials" ${p.area==='rawmaterials'?'selected':''}>Rohstoffe</option><option value="labmaterials" ${p.area==='labmaterials'?'selected':''}>Labormaterialien</option><option value="syringes" ${p.area==='syringes'?'selected':''}>Verkaufsspritzen</option><option value="kb" ${p.area==='kb'?'selected':''}>Körnerbrut</option><option value="microfilterbags" ${p.area==='microfilterbags'?'selected':''}>Mikrofiltersäcke</option><option value="sub" ${p.area==='sub'?'selected':''}>Substratsäcke / Pilzzuchtsets</option><option value="logs" ${p.area==='logs'?'selected':''}>Holzstämme</option><option value="dowels" ${p.area==='dowels'?'selected':''}>Dübel</option><option value="lots" ${p.area==='lots'?'selected':''}>Dörrpilze</option><option value="other" ${p.area==='other'?'selected':''}>Sonstige</option></select></td><td><select onchange="updateCatalogField('${p.id}','stockMode',this.value)"><option value="none" ${p.stockMode==='none'?'selected':''}>nicht lagergeführt</option><option value="simple" ${p.stockMode==='simple'?'selected':''}>einfacher Stückbestand</option><option value="batch" ${p.stockMode==='batch'?'selected':''}>Chargen/FIFO</option></select></td><td><select onchange="updateCatalogField('${p.id}','syncActive',this.value==='yes')"><option value="no" ${!p.syncActive?'selected':''}>Sync aus</option><option value="yes" ${p.syncActive?'selected':''}>Sync aktiv</option></select></td></tr>`).join('');
   setHTML('localCatalogRows',`<table><thead><tr><th>Produkt</th><th>Bereich</th><th>Bestandsart</th><th>Woo Sync</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="muted">'+(localCatalogOnlyUnassigned&&all.length?'Alle importierten Produkte sind zugeordnet.':'Noch keine neuen WooCommerce-Produkte importiert.')+'</td></tr>'}</tbody></table>`);
+  try{ renderBuiltinUnassigned(); }catch(e){ console.warn(e); }
+}
+// Eingebaute Produkte (Stammdaten) landen unter «Sonstige / nicht zugeordnet», wenn ihre SKU zu keinem Muster passt (z. B. Risotto, Jerky).
+// Hier lässt sich ihnen ein Bereich zuweisen; dazu wird ein Katalogeintrag mit derselben SKU angelegt, der die Stammdaten überschreibt.
+const BUILTIN_AREAS=[['lots','Dörrpilze'],['kb','Körnerbrut'],['sub','Substratsäcke / Pilzzuchtsets'],['syringes','Verkaufsspritzen'],['dowels','Dübel'],['logs','Holzstämme'],['microfilterbags','Mikrofiltersäcke'],['rawmaterials','Rohstoffe'],['labmaterials','Labormaterialien']];
+function builtinUnassigned(){
+  const hidden=new Set((db.hiddenSkus||[]).map(x=>String(x||'').trim()));
+  const cat=new Map((db.productCatalog||[]).map(p=>[String(p.sku||'').trim(),p]));
+  return WC_PRODUCTS.filter(p=>{ const sku=String(p.sku||'').trim(); if(!sku||hidden.has(sku)) return false; const c=cat.get(sku); if(c&&c.area&&c.area!=='unassigned') return false; return skuKind(sku)==='other'; });
+}
+function renderBuiltinUnassigned(){
+  if(!el('localCatalogBuiltin')) return;
+  const list=builtinUnassigned();
+  if(!list.length){ setHTML('localCatalogBuiltin',''); return; }
+  const opts=BUILTIN_AREAS.map(([k,l])=>`<option value="${k}">${escHtml(l)}</option>`).join('');
+  setHTML('localCatalogBuiltin',`<h4 style="margin-top:20px">Eingebaute Produkte ohne Bereich (erscheinen unter «Sonstige / nicht zugeordnet»)</h4><p class="muted">Hier kannst du diesen Produkten einen Bereich zuweisen. Der Auto-Sync bleibt dabei aus; einschalten kannst du ihn danach im WooCommerce-Sync unter der jeweiligen Gruppe.</p><table><thead><tr><th>Produkt</th><th>Bereich</th></tr></thead><tbody>${list.map(p=>`<tr><td><strong>${escHtml(p.sku)}</strong><br><span class="muted">${escHtml(p.name||'')}</span></td><td><select onchange="assignBuiltinArea('${escHtml(escJs(p.sku))}',this.value)"><option value="">– wählen –</option>${opts}</select></td></tr>`).join('')}</tbody></table>`);
+}
+async function assignBuiltinArea(sku,area){
+  if(!area) return; ensureCatalogState();
+  const base=WC_PRODUCTS.find(p=>String(p.sku||'').trim()===sku); if(!base) return;
+  let c=(db.productCatalog||[]).find(p=>String(p.sku||'').trim()===sku);
+  const batch=['lots','kb','sub','syringes','dowels','logs','microfilterbags'].includes(area);
+  if(c){ c.area=area; if(!c.stockMode||c.stockMode==='none') c.stockMode=batch?'batch':'none'; }
+  else db.productCatalog.push({id:'CAT-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),sku,name:base.name||sku,area,stockMode:batch?'batch':'none',syncActive:false,qty:0,storageLocation:'',active:true,fromBuiltin:true,importedAt:new Date().toISOString()});
+  const st=ensureWooSyncSettings(); if(!new Set(st.selectedSkus).has(sku)) setWooSkuEnabled(st,sku,false);   // Sync bleibt aus, bis du ihn bewusst einschaltest
+  await save('Bereich zugewiesen: '+sku); renderLocalCatalog(); try{renderWooSync();}catch(e){}
 }
 async function updateCatalogField(id,key,value){const p=(db.productCatalog||[]).find(x=>x.id===id);if(!p)return;p[key]=value;if(key==='area'){localCatalogKeep.add(id);autoEnableAssignedSync();}if(key==='syncActive'&&p.sku){const st=ensureWooSyncSettings(),set=new Set(st.selectedSkus);value?set.add(p.sku):set.delete(p.sku);st.selectedSkus=Array.from(set);}await save();renderWooGroupManager();}
 function simpleStockProducts(area){return (db.productCatalog||[]).filter(p=>p.active!==false&&p.area===area&&p.stockMode==='simple');}
@@ -7366,7 +7393,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.112'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.113'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
