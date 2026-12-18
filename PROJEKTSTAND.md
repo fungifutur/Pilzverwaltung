@@ -1,3 +1,10 @@
+# Version 1.5.112 – Etiketten: nur Lots mit Bestand
+
+- Beim **Dörrpilz-Etiketten drucken** erscheinen in der Lot-Auswahl nur noch Lots mit Packungen im Bestand (Menge grösser 0, nicht «verkauft»/«aufgebraucht»). Leere Lots (z. B. «0 Pack.») sind nicht mehr wählbar.
+- Substratsäcke: Ist im Datumsfilter ein Datum gewählt, zu dem es keine aktiven Säcke mehr gibt, springt der Filter auf «Alle Daten» zurück (statt eine leere Liste zu zeigen). Die Daten in der Auswahl entstehen ohnehin aus den aktuell sichtbaren Säcken; es wird nichts gelöscht.
+
+Vorherige Version 1.5.111:
+
 # Version 1.5.111 – Lieferportal: unbekannte SKUs sind keine Fehlmenge
 
 - Meldet das Lieferportal eine SKU, die es in der Pilzverwaltung nicht gibt (weder im Katalog noch als Lot, z. B. Frischpilze), wird sie ignoriert: keine Warnung «zu wenig Bestand». Die Antwort listet sie unter `unknown`. Echte Fehlmengen bekannter Produkte bleiben eine Warnung.
