@@ -48,14 +48,14 @@ const wooOrder = (id, status, items = [{ id: id * 10, name: 'Körnerbrut', sku: 
 });
 const until = async (fn, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('Zeitüberschreitung'); await new Promise(r => setTimeout(r, 100)); } };
 
-describe('Pilzverwaltung 1.5.108 gegen PostgreSQL', { skip }, () => {
+describe('Pilzverwaltung 1.5.109 gegen PostgreSQL', { skip }, () => {
   let server, serverLog = '', pg, db, wooServer, wooStock = {}, wooFail = false, wooOrdersProcessing = [];
   const A = new Browser('10.0.0.1');      // Hauptgerät
   const B = new Browser('10.0.0.2');      // zweites Gerät
 
   async function startServer() {
     server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-      env: { ...process.env, PORT: String(PORT), DATABASE_URL: DB_URL, PGSSLMODE: 'disable', APP_PASSWORD: APP_PW, RESCUE_PASSWORD: RESCUE_PW, WC_WEBHOOK_SECRET: WH_SECRET,
+      env: { ...process.env, PORT: String(PORT), DATABASE_URL: DB_URL, PGSSLMODE: 'disable', APP_PASSWORD: APP_PW, RESCUE_PASSWORD: RESCUE_PW, WC_WEBHOOK_SECRET: WH_SECRET, PORTAL_API_TOKEN: 'portal-test-token',
         WC_STORE_URL: `http://127.0.0.1:${WOO_PORT}`, WC_CONSUMER_KEY: 'ck', WC_CONSUMER_SECRET: 'cs' }
     });
     server.stdout.on('data', d => { serverLog += d; }); server.stderr.on('data', d => { serverLog += d; });
@@ -615,6 +615,32 @@ describe('Pilzverwaltung 1.5.108 gegen PostgreSQL', { skip }, () => {
     assert.equal((await A.req('POST', '/api/personal-tasks', { raw: 'nix' })).status, 400);
   });
 
+  it('Lieferportal: Ausbuchung von Dörrpilz-Lots nach SKU (FIFO, idempotent, Warnung bei zu wenig Bestand)', async () => {
+    const a = await A.req('GET', '/api/data'); const doc = a.json;
+    doc.lots = (doc.lots || []).concat([
+      { id: 'LOT-P1', sku: 'DOERR_TEST', product: 'Kräuterseitling', qty: 5, packDate: '2026-01-01' },
+      { id: 'LOT-P2', sku: 'DOERR_TEST', product: 'Kräuterseitling', qty: 10, packDate: '2026-02-01' },
+      { id: 'LOT-H1', sku: 'HAENDLER_TEST_h', product: 'Shiitake', qty: 6, packDate: '2026-01-05' }]);
+    assert.equal((await A.req('POST', '/api/data', { body: doc, headers: { 'x-data-version': a.headers.get('x-data-version') } })).status, 200);
+    const call = (body, token = 'portal-test-token') => fetch(BASE + '/api/portal/delivery', { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) });
+    assert.equal((await call({ reference: 'LS-T1', items: [{ sku: 'DOERR_TEST', quantity: 1 }] }, 'falsch')).status, 401, 'falscher Schlüssel');
+    assert.equal((await call({ reference: 'LS-T1', items: [{ sku: 'DOERR_TEST', quantity: 1 }] }, '')).status, 401, 'ohne Schlüssel');
+    const r1 = await call({ reference: 'LS-T1', customer: 'Coop; Bern', date: '2026-12-18', items: [{ sku: 'DOERR_TEST', quantity: 8 }, { sku: 'GIBT_ES_NICHT', quantity: 2 }] });
+    assert.equal(r1.status, 200); const j1 = await r1.json();
+    assert.deepEqual(j1.items[0].allocations.map(x => [x.batchId, x.qty]), [['LOT-P1', 5], ['LOT-P2', 3]], 'ältestes Lot zuerst');
+    assert.deepEqual(j1.shortages, [{ sku: 'GIBT_ES_NICHT', missing: 2 }]);
+    const r2 = await call({ reference: 'LS-T1', customer: 'Coop', items: [{ sku: 'DOERR_TEST', quantity: 8 }] });
+    assert.equal((await r2.json()).duplicate, true, 'zweiter Aufruf bucht nichts');
+    const d = (await A.req('GET', '/api/data')).json;
+    const l1 = d.lots.find(x => x.id === 'LOT-P1'), l2 = d.lots.find(x => x.id === 'LOT-P2');
+    assert.equal(l1.qty, 0); assert.equal(l1.status, 'verkauft'); assert.equal(l2.qty, 7);
+    const arch = d.archive.filter(x => x.itemId === 'LOT-P1' && x.action === 'verkauft');
+    assert.equal(arch.length, 1); assert.match(arch[0].details, /Anzahl: 5; Kunde: Coop Bern;/);
+    assert.equal((d.portalSales || []).length, 1, 'Verkauf ist gespeichert');
+    const rh = await (await call({ reference: 'LS-T2', customer: 'Migros', items: [{ sku: 'HAENDLER_TEST', quantity: 2 }] })).json();
+    assert.equal(rh.items[0].usedSku, 'HAENDLER_TEST_h', 'Händler-SKU wird der _h-SKU zugeordnet');
+    assert.equal((await A.req('GET', '/api/data')).json.lots.find(x => x.id === 'LOT-H1').qty, 4);
+  });
   it('Abmelden beendet die Sitzung; Passwortwechsel macht Sitzungen ungültig', async () => {
     const C = new Browser('10.0.0.5'); C.cookies.pilz_device = A.cookies.pilz_device;
     assert.equal((await C.login()).status, 200);
@@ -633,4 +659,5 @@ describe('Pilzverwaltung 1.5.108 gegen PostgreSQL', { skip }, () => {
       assert.equal((await A.login(oldPw)).status, 401);
     } finally { server.kill('SIGTERM'); if (keep === undefined) delete process.env.APP_PASSWORD; else process.env.APP_PASSWORD = keep; server = null; }
   });
+
 });

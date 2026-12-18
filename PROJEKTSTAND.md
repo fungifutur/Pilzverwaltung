@@ -1,3 +1,10 @@
+# Version 1.5.109 – Lieferportal: Händler-SKU wird der Endkunden-SKU (_h) zugeordnet
+
+- Meldet das bexio-Lieferportal die Händler-SKU (z. B. `Post_get_20g`), sucht die Pilzverwaltung zuerst `Post_get_20g_h` und danach die SKU genau wie gemeldet. Die Antwort enthält die verwendete SKU (`usedSku`).
+- Zusätzlich: Test für die Lieferportal-Schnittstelle; Kundenname ohne doppelte Leerzeichen.
+
+Vorherige Version 1.5.108:
+
 # Version 1.5.108 – Schnittstelle für das bexio-Lieferportal (Ausbuchung Dörrpilze)
 
 - Neue geschützte Schnittstelle `POST /api/portal/delivery`. Das bexio-Lieferportal meldet damit beim Erstellen eines Lieferscheins die verkauften Positionen (`reference` = Lieferscheinnummer, `customer`, `date`, `items` mit `sku` und `quantity`).
@@ -6,6 +13,7 @@
 - **Doppelbuchungs-Schutz:** dieselbe Lieferscheinnummer bucht nur einmal aus (Wiederholung ergibt `duplicate: true`).
 - **Zu wenig Bestand:** es wird so viel ausgebucht wie vorhanden; die Antwort enthält `shortages` (SKU und fehlende Menge) als Warnung. Unbekannte SKU: `booked: 0`.
 - Schutz: eigener Schlüssel in der Render-Umgebungsvariable **`PORTAL_API_TOKEN`** (als `Authorization: Bearer …`). Ohne gesetzten Schlüssel antwortet die Schnittstelle mit 503. Das App-Passwort wird nicht verwendet.
+- **SKU-Zuordnung Händler/Endkunde:** Meldet das Lieferportal die Händler-SKU (z. B. `Post_get_20g`), sucht die Pilzverwaltung zuerst `Post_get_20g_h` (Endkunden-SKU) und danach die SKU genau wie gemeldet. In der Antwort steht die verwendete SKU (`usedSku`).
 - Neuer serverseitiger Speicher `portalSales` (vom Browser nicht überschreibbar).
 
 Vorherige Version 1.5.107:
