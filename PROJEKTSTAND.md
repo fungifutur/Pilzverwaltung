@@ -1,3 +1,11 @@
+# Version 1.5.113 – Eingebaute Produkte einem Bereich zuweisen
+
+- Im Menü **WooCommerce Sync** (Karte «Lokaler Produktkatalog / Bestandsart») gibt es unter der Tabelle neu den Abschnitt **«Eingebaute Produkte ohne Bereich»**. Er listet die alten Stammdaten-Produkte, die unter «Sonstige / nicht zugeordnet» stehen, weil ihre SKU zu keinem Muster passt (z. B. Risotto/Bramata, Jerky, Reishi-Stücke, Experimentiersets).
+- Pro Produkt lässt sich ein **Bereich** wählen (Dörrpilze, Körnerbrut, Substratsäcke, …). Dabei wird ein Katalogeintrag mit derselben SKU angelegt, der die Stammdaten überschreibt; das Produkt wechselt in die gewählte Gruppe.
+- Der **Auto-Sync bleibt aus**, bis du ihn bewusst einschaltest (Gruppe im WooCommerce-Sync), damit die Zuordnung nichts an WooCommerce meldet.
+
+Vorherige Version 1.5.112:
+
 # Version 1.5.112 – Etiketten: nur Lots mit Bestand
 
 - Beim **Dörrpilz-Etiketten drucken** erscheinen in der Lot-Auswahl nur noch Lots mit Packungen im Bestand (Menge grösser 0, nicht «verkauft»/«aufgebraucht»). Leere Lots (z. B. «0 Pack.») sind nicht mehr wählbar.
