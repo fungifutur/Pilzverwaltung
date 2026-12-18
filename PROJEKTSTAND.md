@@ -1,3 +1,9 @@
+# Version 1.5.111 – Lieferportal: unbekannte SKUs sind keine Fehlmenge
+
+- Meldet das Lieferportal eine SKU, die es in der Pilzverwaltung nicht gibt (weder im Katalog noch als Lot, z. B. Frischpilze), wird sie ignoriert: keine Warnung «zu wenig Bestand». Die Antwort listet sie unter `unknown`. Echte Fehlmengen bekannter Produkte bleiben eine Warnung.
+
+Vorherige Version 1.5.110:
+
 # Version 1.5.110 – Dörrpilz-Verkäufe zurückbuchen
 
 - Im Reiter **«Dörrpilz-Verkäufe»** (Ansicht «Einzelverkäufe») hat jeder direkt gebuchte Verkauf einen Knopf **«Zurückbuchen»**. Die Packungen kommen ins Lot zurück; war das Lot auf «verkauft», ist es wieder «lagernd». Der Verkauf bleibt durchgestrichen mit «zurückgebucht am …» in der Liste (Nachweis) und zählt nicht mehr in Summen und in der Lot-Zusammenfassung.

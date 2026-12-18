@@ -9,7 +9,7 @@ let QRCode = null;
 try { ({ Pool } = require('pg')); } catch (_) { Pool = null; }
 try { QRCode = require('qrcode'); } catch (_) { QRCode = null; }
 
-const APP_VERSION = '1.5.110';
+const APP_VERSION = '1.5.111';
 const PORT = Number(process.env.PORT || 3000);
 const wooReconcileProgress = new Map();
 
@@ -1323,8 +1323,11 @@ function applyPortalDelivery(db, { reference, customer, date, items }) {
     // Das Lieferportal kennt die Händler-SKU (z. B. «Post_get_20g»), die Pilzverwaltung arbeitet mit der Endkunden-SKU mit «_h» (z. B. «Post_get_20g_h»).
     // Zuerst wird deshalb die SKU mit «_h» gesucht, danach die SKU genau wie gemeldet.
     const candidates = /_h$/i.test(it.sku) ? [it.sku] : [it.sku + '_h', it.sku];
-    const useSku = candidates.find(c => catalogItem(db, c) || batchRowsForSkuRaw(db, c).some(b => b.collection === 'lots')) || it.sku;
+    // «Bekannt» = Produkt im Katalog oder irgendein Lot mit dieser SKU (auch ein leeres). Unbekannte SKUs (z. B. Frischpilze) sind keine Fehlmenge.
+    const knownSku = c => !!catalogItem(db, c) || (db.lots || []).some(l => String(l.sku || '') === c);
+    const useSku = candidates.find(knownSku) || it.sku;
     const out = { sku: it.sku, usedSku: useSku, requested: it.quantity, booked: 0, shortage: 0, allocations: [] };
+    if (!knownSku(useSku)) { out.unknown = true; sale.items.push(out); continue; }
     let left = it.quantity;
     const cat = catalogItem(db, useSku);
     if (cat && cat.stockMode === 'simple') {
@@ -1674,8 +1677,9 @@ async function handleApi(req, res) {
         }
         return r;
       });
-      const shortages=out.sale.items.filter(i=>i.shortage>0).map(i=>({sku:i.sku,missing:i.shortage}));
-      return sendJson(res,200,{ok:true,duplicate:out.duplicate,reference,items:out.sale.items,shortages});
+      const shortages=out.sale.items.filter(i=>i.shortage>0&&!i.unknown).map(i=>({sku:i.sku,missing:i.shortage}));
+      const unknown=out.sale.items.filter(i=>i.unknown).map(i=>i.sku);
+      return sendJson(res,200,{ok:true,duplicate:out.duplicate,reference,items:out.sale.items,shortages,unknown});
     } catch(err){ return failJson(res,err,500,'Ausbuchung fehlgeschlagen.'); }
   }
   if (url.pathname === '/api/health') {
