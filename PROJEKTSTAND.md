@@ -1,3 +1,13 @@
+# Version 1.5.106 – Dörrpilz-Verkäufe (Rückverfolgbarkeit)
+
+- Neuer Reiter **«Dörrpilz-Verkäufe»** (Menü Verkauf, unter «Dörrpilz-Lager») für die Lebensmittelkontrolle: alle verkauften Dörrpilz-Packungen mit **Datum, Lot, Produkt, SKU, Eimer, Abpackdatum, MHD, Anzahl und Empfänger**.
+- Quellen: direkt gebuchte Verkäufe («Verkauf abbuchen», Kunde) und **Webshop-Bestellungen** (Bestellnummer; der Name nur, solange er noch gespeichert ist). Grundlage sind die abgebuchten Reservierungen der Bestellungen.
+- Filter nach Zeitraum, Quelle und Suchbegriff; Ansicht **«Einzelverkäufe»** oder **«Zusammenfassung pro Lot»** (verkaufte Packungen, erster/letzter Verkauf, aktueller Bestand, Empfänger).
+- Export als **CSV** und **Excel** (entspricht der gewählten Ansicht und Filtern).
+- Hinweis: Verkäufe vor Einführung der Reservierungen und Lots, die nicht über die App ausgebucht wurden, sind nicht enthalten.
+
+Vorherige Version 1.5.105:
+
 # Version 1.5.105 – Dörrpilz-Lager aufgeräumt
 
 - **Verkauf abbuchen:** Die Lot-Auswahl zeigt nur noch **aktive** Lots. Bisher erschienen auch archivierte/aufgebrauchte Lots mit Restbestand (z. B. ein altes «LOT-2026-0034 Bestand 16» neben «LOT-2026-0034-001»), die in der Tabelle «Abgepackte Lots» nicht zu sehen waren.

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.105</title>
+<title>Pilzverwaltung Serverversion 1.5.106</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -137,7 +137,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.105</h1>
+<h1>Pilzverwaltung – Version 1.5.106</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -168,6 +168,7 @@ nav button.top-link{font-weight:bold}
 <button class="nav-group-title" onclick="toggleNavGroup('salesGroup')">▶ Verkauf</button>
 <div id="salesGroup" class="nav-group">
 <button onclick="show('lager',this)">Dörrpilz-Lager</button>
+<button onclick="show('driedsales',this); renderDriedSales()">Dörrpilz-Verkäufe</button>
 <button onclick="show('dowels',this)">Dübel</button>
 <button onclick="show('syringes',this)">Spritzen</button>
 <button onclick="show('logs',this)">Holzstämme</button>
@@ -588,6 +589,22 @@ nav button.top-link{font-weight:bold}
 <h3>Eimer</h3>
 <table><thead><tr><th>Eimer-ID</th><th>Produkt</th><th>Einfülldatum</th><th>Status</th><th>Aktion</th></tr></thead><tbody id="bucketRows"></tbody></table>
 </div>
+</section>
+
+<section id="driedsales" class="section">
+<h2>Dörrpilz-Verkäufe (Rückverfolgbarkeit)</h2>
+<div class="card">
+<p class="muted">Alle verkauften Dörrpilz-Packungen mit Lot, Eimer, MHD und Empfänger – für die Lebensmittelkontrolle. Enthalten sind direkt gebuchte Verkäufe («Verkauf abbuchen», mit Kunde) und Webshop-Bestellungen (Bestellnummer). Bei Webshop-Bestellungen erscheint der Name nur, solange er noch gespeichert ist (Datenschutz-Frist).</p>
+<div class="form">
+<div><label>Von</label><input id="dsFrom" type="date" data-nodefault oninput="renderDriedSales()"></div>
+<div><label>Bis</label><input id="dsTo" type="date" data-nodefault oninput="renderDriedSales()"></div>
+<div><label>Quelle</label><select id="dsSource" onchange="renderDriedSales()"><option value="">Alle</option><option value="direkt">Direkt gebucht</option><option value="woo">Webshop</option></select></div>
+<div><label>Ansicht</label><select id="dsView" onchange="renderDriedSales()"><option value="detail">Einzelverkäufe</option><option value="lot">Zusammenfassung pro Lot</option></select></div>
+<div><label>Suche</label><input id="dsSearch" oninput="renderDriedSales()" placeholder="Lot, Produkt, SKU, Kunde, Bestellung"></div>
+</div>
+<div style="margin:8px 0"><button class="primary" onclick="driedSalesExport('csv')">Als CSV exportieren</button> <button class="secondary" onclick="driedSalesExport('xlsx')">Als Excel exportieren</button> <span id="dsInfo" class="muted"></span></div>
+</div>
+<div class="card"><div id="dsRows"></div></div>
 </section>
 
 <section id="dowels" class="section">
@@ -3734,6 +3751,7 @@ setHTML('lotRows', lotRowsData.map(x=>`<tr>
 try{ renderDriedLabels(); }catch(e){ console.error('renderDriedLabels',e); showRenderError('Dörrpilz-Etiketten',e); }
 scheduleContamBadge();
 if(el('contam')?.classList.contains('active')) renderContam();
+if(el('driedsales')?.classList.contains('active')) renderDriedSales();
 // Holzstämme
 setHTML('logRows', applyViewFilter('logs', activeItems(db.logs)).map(x=>`<tr>
 <td>${esc(x.id)}</td>
@@ -7276,7 +7294,58 @@ function tgdExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.105'; }
+
+// ===== Dörrpilz-Verkäufe (Rückverfolgbarkeit für die Lebensmittelkontrolle) =====
+function driedSalesCollect(){
+  const rows=[];
+  const lotInfo=id=>{const l=by('lots',id)||{};return {lot:String(id||''),product:l.product||'',sku:l.sku||'',bucket:Array.isArray(l.bucket)?l.bucket.join(', '):(l.bucket||''),mhd:l.mhd||'',packed:l.date||''};};
+  for(const a of (db.archive||[])){
+    if(a.type!=='lots'||a.action!=='verkauft') continue;
+    const d=String(a.details||'');
+    const mq=d.match(/Anzahl:\s*(\d+)/)||d.match(/verkauft:\s*(\d+)/);
+    const mk=d.match(/Kunde:\s*([^;]+)/);
+    rows.push({date:salesIso(a.date),source:'direkt',qty:mq?Number(mq[1]):1,who:mk?mk[1].trim():'(kein Kunde erfasst)',...lotInfo(a.itemId)});
+  }
+  for(const r of (db.wooReservations||[])){
+    if(r.collection!=='lots'||r.status!=='consumed') continue;
+    const o=(db.wooOrders||[]).find(x=>String(x.id)===String(r.orderId))||{};
+    const who='Bestellung #'+(r.orderNumber||r.orderId)+(o.customer?' – '+o.customer:'');
+    rows.push({date:salesIso(r.consumedAt||r.createdAt),source:'woo',qty:Number(r.qty)||0,who,...lotInfo(r.batchId)});
+  }
+  return rows.sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(a.lot).localeCompare(String(b.lot)));
+}
+function driedSalesFiltered(){
+  const from=el('dsFrom')?.value||'', to=el('dsTo')?.value||'', src=el('dsSource')?.value||'', q=String(el('dsSearch')?.value||'').trim().toLowerCase();
+  return driedSalesCollect().filter(r=>(!from||r.date>=from)&&(!to||r.date<=to)&&(!src||r.source===src)&&(!q||[r.lot,r.product,r.sku,r.bucket,r.who].join(' ').toLowerCase().includes(q)));
+}
+function driedSalesTable(){
+  const rows=driedSalesFiltered(), view=el('dsView')?.value||'detail';
+  const srcLabel=x=>x==='woo'?'Webshop':'Direkt';
+  if(view==='lot'){
+    const m={}; rows.forEach(r=>{const k=r.lot; const e=m[k]=m[k]||{...r,qty:0,n:0,first:r.date,last:r.date,whos:new Set()}; e.qty+=r.qty; e.n++; if(r.date<e.first)e.first=r.date; if(r.date>e.last)e.last=r.date; e.whos.add(r.who);});
+    const list=Object.values(m).sort((a,b)=>String(a.lot).localeCompare(String(b.lot)));
+    return {rows,head:['Lot','Produkt','SKU','Eimer','Abgepackt am','MHD','Verkauft Packungen','Anzahl Verkäufe','Erster Verkauf','Letzter Verkauf','Bestand aktuell','Empfänger'],data:list.map(e=>[e.lot,e.product,e.sku,e.bucket,e.packed,e.mhd,e.qty,e.n,e.first,e.last,(by('lots',e.lot)||{}).qty??'',[...e.whos].join('; ')])};
+  }
+  return {rows,head:['Datum','Lot','Produkt','SKU','Eimer','Abgepackt am','MHD','Packungen','Empfänger / Bestellung','Quelle'],data:rows.map(r=>[r.date,r.lot,r.product,r.sku,r.bucket,r.packed,r.mhd,r.qty,r.who,srcLabel(r.source)])};
+}
+function renderDriedSales(){
+  if(!el('dsRows')) return;
+  const {rows,head,data}=driedSalesTable();
+  const total=rows.reduce((a,r)=>a+r.qty,0), lots=new Set(rows.map(r=>r.lot)).size;
+  setText('dsInfo',total+' Packungen aus '+lots+' Lot'+(lots===1?'':'s')+' · '+rows.length+' Verkauf'+(rows.length===1?'':'e'));
+  const fm=(h,v)=>/^(Datum|Abgepackt am|MHD|Erster Verkauf|Letzter Verkauf)$/.test(h)&&v?fmt(v):v;
+  setHTML('dsRows',data.length?`<div style="overflow-x:auto"><table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${data.map(r=>`<tr>${r.map((v,i)=>`<td>${esc(fm(head[i],v)??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<span class="muted">Keine Verkäufe im gewählten Zeitraum.</span>');
+}
+function driedSalesExport(kind){
+  const {head,data}=driedSalesTable();
+  if(!data.length) return alert('Keine Verkäufe zum Exportieren.');
+  let blob,name='doerrpilz-verkaeufe-'+today();
+  if(kind==='xlsx'){ blob=xlsxBlob('Dörrpilz-Verkäufe',head,data.map(r=>r.map(v=>v??'')),head.map(h=>/Empf|Produkt/.test(h)?34:16)); name+='.xlsx'; }
+  else { const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"'; blob=new Blob(['\ufeff'+[head,...data].map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}); name+='.csv'; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.106'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
