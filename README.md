@@ -1,3 +1,12 @@
+# Version 1.5.116 – QR-Schnellscanner auch auf iPhone/iPad und Firefox
+
+- Der **QR Schnellscanner** funktionierte nur in Chrome auf Android, weil er den eingebauten QR-Erkenner des Browsers () brauchte. Safari auf iPhone/iPad und Firefox haben ihn nicht («Dieser Browser unterstützt den direkten QR-Scanner nicht»).
+- Neu: Fehlt der eingebaute Erkenner, wird die mitgelieferte Bibliothek **jsQR** (Apache-2.0, ) verwendet. Sie liest die Kamerabilder selbst; der Ablauf bleibt gleich (Scan öffnet das Scan-Fenster des Datensatzes).
+- Bessere Hinweise: Fehlt der Kamera-Zugriff (HTTP statt HTTPS oder Kamera nicht freigegeben), steht jetzt ein klarer Hinweis samt Verweis auf die Kamera-Freigabe in den Browser-/iOS-Einstellungen.
+- Voraussetzung bleibt: Seite über **HTTPS** und die Kamera für die Seite erlauben.
+
+Vorherige Version 1.5.115:
+
 # Version 1.5.115 – iPhone/iPad: Kundenvorschläge und Eingabefelder
 
 - **Kundenvorschläge mit eigener Liste:** Die bisherige Browser-Auswahl («datalist») arbeitet auf iPhone und iPad unzuverlässig. Jetzt erscheint unter dem Feld «Kunde» eine eigene, antippbare Liste (bei «Verkauf abbuchen» und im QR-Scan-Fenster). Sie filtert beim Tippen («z» zeigt «Zukunft AG», «Zürich Bio» …) und füllt das Feld beim Antippen.
