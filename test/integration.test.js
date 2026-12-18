@@ -48,7 +48,7 @@ const wooOrder = (id, status, items = [{ id: id * 10, name: 'Körnerbrut', sku: 
 });
 const until = async (fn, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('Zeitüberschreitung'); await new Promise(r => setTimeout(r, 100)); } };
 
-describe('Pilzverwaltung 1.5.110 gegen PostgreSQL', { skip }, () => {
+describe('Pilzverwaltung 1.5.111 gegen PostgreSQL', { skip }, () => {
   let server, serverLog = '', pg, db, wooServer, wooStock = {}, wooFail = false, wooOrdersProcessing = [];
   const A = new Browser('10.0.0.1');      // Hauptgerät
   const B = new Browser('10.0.0.2');      // zweites Gerät
@@ -628,7 +628,8 @@ describe('Pilzverwaltung 1.5.110 gegen PostgreSQL', { skip }, () => {
     const r1 = await call({ reference: 'LS-T1', customer: 'Coop; Bern', date: '2026-12-18', items: [{ sku: 'DOERR_TEST', quantity: 8 }, { sku: 'GIBT_ES_NICHT', quantity: 2 }] });
     assert.equal(r1.status, 200); const j1 = await r1.json();
     assert.deepEqual(j1.items[0].allocations.map(x => [x.batchId, x.qty]), [['LOT-P1', 5], ['LOT-P2', 3]], 'ältestes Lot zuerst');
-    assert.deepEqual(j1.shortages, [{ sku: 'GIBT_ES_NICHT', missing: 2 }]);
+    assert.deepEqual(j1.shortages, [], 'unbekannte SKU (z. B. Frischpilze) ist keine Fehlmenge');
+    assert.deepEqual(j1.unknown, ['GIBT_ES_NICHT']);
     const r2 = await call({ reference: 'LS-T1', customer: 'Coop', items: [{ sku: 'DOERR_TEST', quantity: 8 }] });
     assert.equal((await r2.json()).duplicate, true, 'zweiter Aufruf bucht nichts');
     const d = (await A.req('GET', '/api/data')).json;
@@ -651,6 +652,8 @@ describe('Pilzverwaltung 1.5.110 gegen PostgreSQL', { skip }, () => {
     assert.ok(d2.archive.filter(x => x.itemId === 'LOT-P1' && x.action === 'verkauft').every(x => x.reversed), 'Verkauf als zurückgebucht markiert');
     const again = await (await call({ reference: 'LS-T1', customer: 'Coop', items: [{ sku: 'DOERR_TEST', quantity: 2 }] })).json();
     assert.equal(again.duplicate, false, 'nach dem Zurückbuchen darf dieselbe Nummer erneut ausbuchen');
+    const rs = await (await call({ reference: 'LS-T0', customer: 'X', items: [{ sku: 'DOERR_TEST', quantity: 100 }] })).json();
+    assert.ok(rs.shortages.length === 1 && rs.shortages[0].sku === 'DOERR_TEST' && rs.shortages[0].missing > 0, 'zu wenig Bestand bleibt eine Warnung');
   });
   it('Abmelden beendet die Sitzung; Passwortwechsel macht Sitzungen ungültig', async () => {
     const C = new Browser('10.0.0.5'); C.cookies.pilz_device = A.cookies.pilz_device;
