@@ -9,7 +9,7 @@ let QRCode = null;
 try { ({ Pool } = require('pg')); } catch (_) { Pool = null; }
 try { QRCode = require('qrcode'); } catch (_) { QRCode = null; }
 
-const APP_VERSION = '1.5.109';
+const APP_VERSION = '1.5.110';
 const PORT = Number(process.env.PORT || 3000);
 const wooReconcileProgress = new Map();
 
@@ -1316,7 +1316,7 @@ function rebuildProcessingReservations(db) {
 function applyPortalDelivery(db, { reference, customer, date, items }) {
   if (!Array.isArray(db.portalSales)) db.portalSales = [];
   if (!Array.isArray(db.archive)) db.archive = [];
-  const existing = db.portalSales.find(x => x.reference === reference);
+  const existing = db.portalSales.find(x => x.reference === reference && !x.reversed);
   if (existing) return { duplicate: true, sale: existing };
   const sale = { reference, customer, date, createdAt: new Date().toISOString(), items: [] };
   for (const it of items) {
@@ -1353,6 +1353,27 @@ function applyPortalDelivery(db, { reference, customer, date, items }) {
   }
   db.portalSales.push(sale);
   return { duplicate: false, sale };
+}
+// Zurückbuchen eines Lieferportal-Verkaufs (z. B. nach einem Test): Packungen kommen in dieselben Lots zurück.
+function reversePortalSale(db, reference) {
+  const sale = (db.portalSales || []).find(x => x.reference === reference && !x.reversed);
+  if (!sale) return null;
+  const day = new Date().toISOString().slice(0, 10);
+  let restored = 0;
+  if (!Array.isArray(db.archive)) db.archive = [];
+  for (const it of sale.items || []) for (const al of it.allocations || []) {
+    const q = Number(al.qty) || 0;
+    if (al.collection === 'productCatalog') { const p = (db.productCatalog || []).find(x => String(x.id) === String(al.batchId)); if (p) { p.qty = (Number(p.qty) || 0) + q; restored += q; } continue; }
+    const lot = (db.lots || []).find(l => String(l.id) === String(al.batchId));
+    if (!lot) continue;
+    lot.qty = qtyOrOne(lot.qty) + q; restored += q;
+    if (lot.status === 'verkauft') { lot.status = 'lagernd'; delete lot.soldAt; delete lot.finishedAt; }
+    db.archive.push({ date: day, type: 'lots', itemId: lot.id, action: 'zurückgebucht', details: `Verkauf zurückgebucht; Anzahl: ${q}; Lieferschein ${reference} (bexio-Lieferportal)` });
+  }
+  const tag = `Lieferschein ${reference} (bexio-Lieferportal)`;
+  for (const a of db.archive) if (a.type === 'lots' && a.action === 'verkauft' && !a.reversed && String(a.details || '').includes(tag)) a.reversed = day;
+  sale.reversed = day;
+  return { restored };
 }
 function consumeOrderReservations(db, orderId) {
   for (const r of (db.wooReservations||[]).filter(r=>String(r.orderId)===String(orderId)&&r.status==='reserved')) {
@@ -2009,6 +2030,23 @@ async function handleApi(req, res) {
       if(progressId)wooReconcileProgress.set(progressId,{message:'Abgleich fehlgeschlagen.',done:true,at:Date.now()});
       return failJson(res,err,500,err.message||'Bestellungen konnten nicht mit WooCommerce abgeglichen werden.');
     }
+  }
+  if (url.pathname === '/api/portal/reverse') {
+    if (req.method !== 'POST') return sendJson(res,405,{error:'Nur POST erlaubt.'});
+    try {
+      const body=await readJson(req); const reference=String(body.reference||'').trim().slice(0,80);
+      const out=await withStateLock(async()=>{
+        const db=await readData(); const before=JSON.parse(JSON.stringify(db));
+        const r=reversePortalSale(db,reference);
+        if(!r) throw httpError(404,'Dieser Lieferschein ist nicht (oder nicht mehr) ausgebucht.');
+        addSyncLog(db,{sku:'*',reason:`Lieferportal ${reference} zurückgebucht`,status:'info',message:`${r.restored} Packung(en) zurück ins Lager`});
+        await writeData(db,'server_limited');
+        await syncChangedSkus(before,db,`Lieferportal ${reference} zurückgebucht`);
+        await persistSyncLog(db);
+        return r;
+      });
+      return sendJson(res,200,{ok:true,...out});
+    } catch(err){ return failJson(res,err,500,'Zurückbuchen fehlgeschlagen.'); }
   }
   if (url.pathname === '/api/woo/order-internal-note') {
     if (req.method !== 'POST') return sendJson(res,405,{error:'Nur POST erlaubt.'});

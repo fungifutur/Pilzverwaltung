@@ -1,3 +1,12 @@
+# Version 1.5.110 – Dörrpilz-Verkäufe zurückbuchen
+
+- Im Reiter **«Dörrpilz-Verkäufe»** (Ansicht «Einzelverkäufe») hat jeder direkt gebuchte Verkauf einen Knopf **«Zurückbuchen»**. Die Packungen kommen ins Lot zurück; war das Lot auf «verkauft», ist es wieder «lagernd». Der Verkauf bleibt durchgestrichen mit «zurückgebucht am …» in der Liste (Nachweis) und zählt nicht mehr in Summen und in der Lot-Zusammenfassung.
+- Verkäufe, die aus dem **Lieferportal** stammen, haben den Knopf **«Lieferschein zurückbuchen»**: Er bucht den ganzen Lieferschein zurück (alle Lots, Bestand wird auch an WooCommerce gemeldet). Danach kann dieselbe Lieferscheinnummer wieder ausgebucht werden. Den Lieferschein in bexio löschst du weiterhin selbst.
+- Webshop-Bestellungen haben keinen Zurückbuchen-Knopf (sie folgen der Bestellung in WooCommerce).
+- Die Excel-/CSV-Liste hat eine neue Spalte **Status**.
+
+Vorherige Version 1.5.109:
+
 # Version 1.5.109 – Lieferportal: Händler-SKU wird der Endkunden-SKU (_h) zugeordnet
 
 - Meldet das bexio-Lieferportal die Händler-SKU (z. B. `Post_get_20g`), sucht die Pilzverwaltung zuerst `Post_get_20g_h` und danach die SKU genau wie gemeldet. Die Antwort enthält die verwendete SKU (`usedSku`).
