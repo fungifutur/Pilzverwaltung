@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.118</title>
+<title>Pilzverwaltung Serverversion 1.5.119</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -139,7 +139,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.118</h1>
+<h1>Pilzverwaltung – Version 1.5.119</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -2467,7 +2467,7 @@ function renderWooOrders(){
   document.querySelectorAll('#wooOrdersRows details[data-oid]').forEach(d=>{if(d.open)keepOpen.add(d.dataset.oid);});
   document.querySelectorAll('#wooOrdersRows textarea[id^="woo-note-"]').forEach(t=>{const id=t.id.slice(9);const o=(db.wooOrders||[]).find(x=>String(x.id)===id);if(t.value!==String((o&&o.internal_note)||''))drafts[id]=t.value;});
   { const ids=new Set(active.map(o=>String(o.id))); [...lsSelected].forEach(x=>{ if(!ids.has(x)) lsSelected.delete(x); }); }
-const lsBar=active.length?`<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><strong>Lieferscheine</strong><span class="muted">Bestellungen mit dem Häkchen wählen, dann drucken.</span><button class="secondary" onclick="lsSelectAll(true)">Alle auswählen</button><button class="secondary" onclick="lsSelectAll(false)">Keine</button><button class="primary" id="lsPrintBtn" onclick="printDeliveryNotes()">Lieferscheine erstellen / drucken (${lsSelected.size})</button></div>`:'';
+const lsBar=active.length?`<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><strong>Lieferscheine</strong><span class="muted">Bestellungen mit dem Häkchen wählen, dann drucken.</span><button class="secondary" onclick="lsSelectAll(true)">Alle auswählen</button><button class="secondary" onclick="lsSelectAll(false)">Keine</button><button class="primary" id="lsPrintBtn" onclick="printDeliveryNotes()">Lieferscheine erstellen / drucken (${lsSelected.size})</button><button class="secondary" onclick="lsRestore()" ${lsLastPrinted.length?'':'disabled'} title="Wählt wieder die Bestellungen des letzten Drucks aus">Markierung wiederherstellen (${lsLastPrinted.length})</button><button class="secondary" id="lsCompleteBtn" onclick="completeSelectedOrders()">Als abgeschlossen markieren</button></div>`:'';
   setHTML('wooOrdersRows',(lsBar+html+archivedHtml)||'<span class="muted">Noch keine Bestellungen abgerufen.</span>');
   // Offene Bestellungen bleiben offen, ungespeicherte Bemerkungen gehen beim Neuzeichnen nicht verloren.
   document.querySelectorAll('#wooOrdersRows details[data-oid]').forEach(d=>{if(keepOpen.has(d.dataset.oid))d.open=true;});
@@ -2503,8 +2503,25 @@ function deliveryNotesHtml(orders){
    +'if(document.fonts&&document.fonts.ready){document.fonts.ready.then(run);}else{window.addEventListener("load",run);}})();';
   return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lieferscheine</title><style>'+css+'</style></head><body><div class="toolbar"><button type="button" onclick="window.print()">Drucken / als PDF speichern</button> &nbsp; A4, 100 % / tatsächliche Grösse, ohne Kopf- und Fusszeilen</div>'+sheets+'<scr'+'ipt>'+pag+'</scr'+'ipt></body></html>';
 }
+let lsLastPrinted=[]; try{ lsLastPrinted=JSON.parse(localStorage.getItem('pilz_ls_last')||'[]'); }catch(_e){}
+function lsRestore(){ const act=new Set((db.wooOrders||[]).filter(o=>!o.archived).map(o=>String(o.id))); lsSelected.clear(); lsLastPrinted.filter(x=>act.has(String(x))).forEach(x=>lsSelected.add(String(x))); renderWooOrders(); }
+async function completeSelectedOrders(){
+  const ids=[...lsSelected]; if(!ids.length) return alert('Bitte zuerst Bestellungen mit der Checkbox auswählen.');
+  const nums=ids.map(id=>{const o=(db.wooOrders||[]).find(x=>String(x.id)===id);return '#'+(o?(o.number||o.id):id);}).join(', ');
+  if(!confirm(ids.length+' Bestellung(en) in WooCommerce auf «abgeschlossen» setzen?\n\n'+nums+'\n\nWooCommerce verschickt dabei die normale Mail an die Kundschaft. Die Ware wird in der Pilzverwaltung ausgebucht.'))return;
+  const b=el('lsCompleteBtn'); if(b){b.disabled=true;b.textContent='Wird abgeschlossen …';}
+  try{
+    const d=await wooApi('/api/woo/complete-orders',{method:'POST',body:JSON.stringify({ids:ids.map(Number)})});
+    if(Array.isArray(d.orders))db.wooOrders=d.orders; if(Array.isArray(d.reservations))db.wooReservations=d.reservations;
+    const bad=(d.results||[]).filter(r=>!r.ok); (d.results||[]).filter(r=>r.ok).forEach(r=>lsSelected.delete(String(r.id)));
+    renderWooOrders(); render();
+    if(bad.length) alert('Nicht abgeschlossen:\n'+bad.map(r=>'#'+(r.number||r.id)+': '+r.error).join('\n'));
+    else showLiveToast('Bestellungen','Alle '+ids.length+' abgeschlossen.');
+  }catch(e){ alert(e.message||'Abschliessen fehlgeschlagen.'); renderWooOrders(); }
+}
 async function printDeliveryNotes(){
   const ids=[...lsSelected]; if(!ids.length) return alert('Bitte zuerst Bestellungen mit der Checkbox auswählen.');
+  lsLastPrinted=ids; try{ localStorage.setItem('pilz_ls_last',JSON.stringify(ids)); }catch(_e){}
   const w=window.open('','_blank'); if(!w) return alert('Das Druckfenster wurde vom Browser blockiert. Bitte Pop-ups für diese Seite erlauben.');
   w.document.write('<p style="font-family:Arial;padding:20px">Lieferscheine werden aus WooCommerce geladen …</p>');
   try{
@@ -7506,7 +7523,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.118'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.119'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });

@@ -1,3 +1,11 @@
+# Version 1.5.119 – Bestellungen per Checkbox abschliessen, Markierung wiederherstellen
+
+- In der Bestellübersicht gibt es neben «Lieferscheine erstellen / drucken» zwei neue Buttons: «Markierung wiederherstellen (N)» und «Als abgeschlossen markieren».
+- «Markierung wiederherstellen» wählt die Bestellungen des letzten Lieferschein-Drucks wieder aus (pro Browser gespeichert, nur noch aktive Bestellungen).
+- «Als abgeschlossen markieren» setzt die angehakten Bestellungen nach einer Rückfrage in WooCommerce auf «completed» (`POST /api/woo/complete-orders`, max. 100). WooCommerce verschickt dabei seine normale Mail. Danach werden die Reservationen ausgebucht und die Bestellungen wandern in «Abgeschlossen / archiviert».
+- Fehler je Bestellung werden angezeigt; erfolgreiche Bestellungen verlieren das Häkchen.
+- Vorherige Version 1.5.118:
+
 # Version 1.5.118 – Lieferscheine aus den Bestellungen drucken
 
 - In der Bestellübersicht hat jede Bestellung eine Checkbox. Oben gibt es «Alle auswählen», «Keine» und «Lieferscheine erstellen / drucken (N)».
