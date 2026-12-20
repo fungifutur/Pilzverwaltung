@@ -9,7 +9,7 @@ let QRCode = null;
 try { ({ Pool } = require('pg')); } catch (_) { Pool = null; }
 try { QRCode = require('qrcode'); } catch (_) { QRCode = null; }
 
-const APP_VERSION = '1.5.115';
+const APP_VERSION = '1.5.118';
 const PORT = Number(process.env.PORT || 3000);
 const wooReconcileProgress = new Map();
 
@@ -2051,6 +2051,20 @@ async function handleApi(req, res) {
       });
       return sendJson(res,200,{ok:true,...out});
     } catch(err){ return failJson(res,err,500,'Zurückbuchen fehlgeschlagen.'); }
+  }
+  if (url.pathname === '/api/woo/delivery-notes') {
+    // Adressen werden NUR für den Ausdruck live aus WooCommerce geholt und nicht gespeichert (Datenschutz).
+    if (req.method !== 'POST') return sendJson(res,405,{error:'Nur POST erlaubt.'});
+    try {
+      const body=await readJson(req);
+      const ids=[...new Set((Array.isArray(body.ids)?body.ids:[]).map(x=>Math.trunc(Number(x))).filter(x=>Number.isFinite(x)&&x>0))].slice(0,100);
+      if(!ids.length) return sendJson(res,400,{error:'Keine Bestellungen ausgewählt.'});
+      const list=await wooRequest(`/orders?include=${ids.join(',')}&per_page=100`,{method:'GET'});
+      const addr=c=>({company:String(c?.company||''),first_name:String(c?.first_name||''),last_name:String(c?.last_name||''),address_1:String(c?.address_1||''),address_2:String(c?.address_2||''),postcode:String(c?.postcode||''),city:String(c?.city||''),country:String(c?.country||'')});
+      const byId=new Map((Array.isArray(list)?list:[]).map(o=>[Number(o.id),o]));
+      const orders=ids.filter(id=>byId.has(id)).map(id=>{const o=byId.get(id);return {id,number:String(o.number||o.id),date_created:String(o.date_created||''),shipping:addr(o.shipping),billing:addr(o.billing),items:(o.line_items||[]).map(i=>({name:String(i.name||''),quantity:Number(i.quantity)||0,sku:String(i.sku||'')}))};});
+      return sendJson(res,200,{ok:true,orders,missing:ids.filter(id=>!byId.has(id))});
+    } catch(err){ return failJson(res,err,502,'Lieferschein-Daten konnten nicht aus WooCommerce geladen werden.'); }
   }
   if (url.pathname === '/api/woo/order-internal-note') {
     if (req.method !== 'POST') return sendJson(res,405,{error:'Nur POST erlaubt.'});

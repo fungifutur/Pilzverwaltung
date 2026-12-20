@@ -1,3 +1,27 @@
+# Version 1.5.118 – Lieferscheine aus den Bestellungen drucken
+
+- In der Bestellübersicht hat jede Bestellung eine Checkbox. Oben gibt es «Alle auswählen», «Keine» und «Lieferscheine erstellen / drucken (N)».
+- Die Lieferscheine (A4, Adressfenster, mehrere Seiten bei langen Bestellungen) sehen aus wie im WooCommerce-Plugin «Lieferschein Fensterdruck».
+- Datenschutz: Die Adressen werden erst beim Drucken live aus WooCommerce geholt (`POST /api/woo/delivery-notes`, max. 100 Bestellungen) und nirgends gespeichert.
+- Vorherige Version 1.5.117:
+
+# Version 1.5.117 – Bestellungen: schlanke Ansicht zum Umschalten
+
+- Auf der Seite **Bestellungen** gibt es neben «Bestellübersicht» den Knopf **«Ansicht: Ausführlich / Schlank»**. Die **ausführliche Ansicht bleibt der Normalfall**; deine Wahl wird auf dem Gerät gespeichert.
+- **Schlank:** Alle Bestellungen sind aufgeklappt und zeigen darunter die bestellten Produkte (mit Menge, SKU, Lagerzuordnung, «Fehlt»-Hinweis). Die Gelbfärbung bei Wunschdatum oder Bemerkung bleibt, das Wunschdatum steht rechts oben. Kunden- und interne Bemerkung erscheinen als Text, aber ohne Eingabefelder, ohne Knöpfe für Datum, Bemerkung speichern oder «Produzieren».
+- Nur die Darstellung ändert sich; Daten und Logik bleiben gleich.
+
+Vorherige Version 1.5.116:
+
+# Version 1.5.116 – QR-Schnellscanner auch auf iPhone/iPad und Firefox
+
+- Der **QR Schnellscanner** funktionierte nur in Chrome auf Android, weil er den eingebauten QR-Erkenner des Browsers (`BarcodeDetector`) brauchte. Safari auf iPhone/iPad und Firefox haben ihn nicht («Dieser Browser unterstützt den direkten QR-Scanner nicht»).
+- Neu: Fehlt der eingebaute Erkenner, wird die mitgelieferte Bibliothek **jsQR** (Apache-2.0, `public/vendor/jsQR.js`) verwendet. Sie liest die Kamerabilder selbst; der Ablauf bleibt gleich (Scan öffnet das Scan-Fenster des Datensatzes).
+- Bessere Hinweise: Fehlt der Kamera-Zugriff (HTTP statt HTTPS oder Kamera nicht freigegeben), steht jetzt ein klarer Hinweis samt Verweis auf die Kamera-Freigabe in den Browser-/iOS-Einstellungen.
+- Voraussetzung bleibt: Seite über **HTTPS** und die Kamera für die Seite erlauben.
+
+Vorherige Version 1.5.115:
+
 # Version 1.5.115 – iPhone/iPad: Kundenvorschläge und Eingabefelder
 
 - **Kundenvorschläge mit eigener Liste:** Die bisherige Browser-Auswahl («datalist») arbeitet auf iPhone und iPad unzuverlässig. Jetzt erscheint unter dem Feld «Kunde» eine eigene, antippbare Liste (bei «Verkauf abbuchen» und im QR-Scan-Fenster). Sie filtert beim Tippen («z» zeigt «Zukunft AG», «Zürich Bio» …) und füllt das Feld beim Antippen.
