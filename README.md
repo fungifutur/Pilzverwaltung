@@ -1,3 +1,10 @@
+# Version 1.5.118 – Lieferscheine aus den Bestellungen drucken
+
+- In der Bestellübersicht hat jede Bestellung eine Checkbox. Oben gibt es «Alle auswählen», «Keine» und «Lieferscheine erstellen / drucken (N)».
+- Die Lieferscheine (A4, Adressfenster, mehrere Seiten bei langen Bestellungen) sehen aus wie im WooCommerce-Plugin «Lieferschein Fensterdruck».
+- Datenschutz: Die Adressen werden erst beim Drucken live aus WooCommerce geholt (`POST /api/woo/delivery-notes`, max. 100 Bestellungen) und nirgends gespeichert.
+- Vorherige Version 1.5.117:
+
 # Version 1.5.117 – Bestellungen: schlanke Ansicht zum Umschalten
 
 - Auf der Seite **Bestellungen** gibt es neben «Bestellübersicht» den Knopf **«Ansicht: Ausführlich / Schlank»**. Die **ausführliche Ansicht bleibt der Normalfall**; deine Wahl wird auf dem Gerät gespeichert.
