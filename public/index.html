@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.115</title>
+<title>Pilzverwaltung Serverversion 1.5.116</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -139,7 +139,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.115</h1>
+<h1>Pilzverwaltung – Version 1.5.116</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -6325,16 +6325,32 @@ let QUICK_SCAN_STREAM=null, QUICK_SCAN_TIMER=null, QUICK_SCAN_BUSY=false, QUICK_
 async function startQuickScanner(){
   const video=el('quickScanVideo'); if(!video) return;
   if(QUICK_SCAN_STREAM) return;
-  if(!('BarcodeDetector' in window)) { setText('quickScanStatus','Dieser Browser unterstützt den direkten QR-Scanner nicht. Bitte Chrome/Android oder einen aktuellen kompatiblen Browser verwenden.'); return; }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ setText('quickScanStatus','Kamera-Zugriff ist in diesem Browser nicht verfügbar (benötigt HTTPS und die Freigabe der Kamera).'); return; }
   try{
+    // Chrome/Android hat einen eingebauten QR-Erkenner (BarcodeDetector). iPhone/iPad (Safari) und Firefox nicht: dort wird die mitgelieferte Bibliothek jsQR verwendet.
+    let detector=null;
+    if('BarcodeDetector' in window){ try{ const f=await BarcodeDetector.getSupportedFormats(); if(f.includes('qr_code')) detector=new BarcodeDetector({formats:['qr_code']}); }catch(_e){} }
+    if(!detector) await loadJsQr();
     QUICK_SCAN_STREAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-    video.srcObject=QUICK_SCAN_STREAM; await video.play();
-    const detector=new BarcodeDetector({formats:['qr_code']}); setText('quickScanStatus','Scanner aktiv – QR-Code vor die Kamera halten.');
+    video.setAttribute('playsinline',''); video.muted=true; video.srcObject=QUICK_SCAN_STREAM; await video.play();
+    setText('quickScanStatus','Scanner aktiv – QR-Code vor die Kamera halten.');
+    const canvas=document.createElement('canvas'), cx=canvas.getContext('2d',{willReadFrequently:true});
+    const decode=async()=>{
+      if(detector){ const codes=await detector.detect(video); return codes.length?String(codes[0].rawValue||''):''; }
+      const vw=video.videoWidth, vh=video.videoHeight; if(!vw||!vh) return '';
+      const sc=Math.min(1,640/Math.max(vw,vh)); canvas.width=Math.round(vw*sc); canvas.height=Math.round(vh*sc);
+      cx.drawImage(video,0,0,canvas.width,canvas.height);
+      const img=cx.getImageData(0,0,canvas.width,canvas.height); const r=window.jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'}); return r?String(r.data||''):'';
+    };
     QUICK_SCAN_TIMER=setInterval(async()=>{
       if(QUICK_SCAN_BUSY || !QUICK_SCAN_STREAM || video.readyState<2) return; QUICK_SCAN_BUSY=true;
-      try{ const codes=await detector.detect(video); if(codes.length){ const raw=String(codes[0].rawValue||''); if(raw && raw!==QUICK_SCAN_LAST){ QUICK_SCAN_LAST=raw; setTimeout(()=>QUICK_SCAN_LAST='',1800); handleQuickScanValue(raw); } } }catch(_e){} finally{QUICK_SCAN_BUSY=false;}
-    },350);
-  }catch(e){ setText('quickScanStatus','Kamera konnte nicht gestartet werden: '+(e.message||e)); }
+      try{ const raw=await decode(); if(raw && raw!==QUICK_SCAN_LAST){ QUICK_SCAN_LAST=raw; setTimeout(()=>QUICK_SCAN_LAST='',1800); handleQuickScanValue(raw); } }catch(_e){} finally{QUICK_SCAN_BUSY=false;}
+    },detector?350:250);
+  }catch(e){ if(QUICK_SCAN_STREAM){QUICK_SCAN_STREAM.getTracks().forEach(t=>t.stop());QUICK_SCAN_STREAM=null;} setText('quickScanStatus','Kamera konnte nicht gestartet werden: '+(e.message||e)+' – prüfe die Kamera-Freigabe für diese Seite in den Browser-/iOS-Einstellungen.'); }
+}
+function loadJsQr(){
+  if(window.jsQR) return Promise.resolve();
+  return new Promise((ok,fail)=>{ const sc=document.createElement('script'); sc.src='/vendor/jsQR.js'; sc.onload=()=>window.jsQR?ok():fail(new Error('QR-Bibliothek ungültig')); sc.onerror=()=>fail(new Error('QR-Bibliothek konnte nicht geladen werden')); document.head.appendChild(sc); });
 }
 function stopQuickScanner(){ if(QUICK_SCAN_TIMER){clearInterval(QUICK_SCAN_TIMER);QUICK_SCAN_TIMER=null;} if(QUICK_SCAN_STREAM){QUICK_SCAN_STREAM.getTracks().forEach(t=>t.stop());QUICK_SCAN_STREAM=null;} setText('quickScanStatus','Scanner gestoppt.'); }
 function handleQuickScanValue(raw){
@@ -7442,7 +7458,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.115'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.116'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
