@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.114</title>
+<title>Pilzverwaltung Serverversion 1.5.115</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -19,6 +19,8 @@ main{padding:22px}
 .stat{font-size:32px;font-weight:bold}
 .muted{color:#6b7280}
 input,select,textarea{width:100%;padding:9px;border:1px solid #ddd;border-radius:10px;margin:4px 0 10px;box-sizing:border-box}
+@media (pointer:coarse){input,select,textarea{font-size:16px}}   /* Touch-Geräte (iPhone/iPad): sonst zoomt iOS beim Antippen eines Feldes in die Seite */
+.cust-suggest{position:absolute;z-index:100000;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.2);max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch}.cust-suggest div{padding:12px 14px;font-size:16px;border-bottom:1px solid #eef2f7;cursor:pointer}.cust-suggest div:last-child{border-bottom:0}.cust-suggest div:active,.cust-suggest div:hover{background:#eef6f1}
 .select-search{margin-bottom:4px;background:#fbfbfb}
 label{font-size:12px;color:#6b7280}
 #packMixList{max-height:360px;overflow:auto;border:1px solid #d1d5db;border-radius:8px;background:#fff}
@@ -137,7 +139,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.114</h1>
+<h1>Pilzverwaltung – Version 1.5.115</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -574,7 +576,7 @@ nav button.top-link{font-weight:bold}
 <h3>Verkauf abbuchen</h3>
 <div class="form">
 <div><label>Lot / Packung</label><select id="saleLot"></select></div>
-<div><label>Kunde</label><input id="saleCustomer" list="customerList" autocomplete="off" placeholder="Name eingeben …"><datalist id="customerList"></datalist></div>
+<div><label>Kunde</label><input id="saleCustomer" data-cust="1" autocomplete="off" autocapitalize="words" placeholder="Name eingeben …"></div>
 <div><label>Anzahl</label><input id="saleQty" type="number" value="1"></div>
 </div>
 <button class="primary" onclick="addSale()">Verkauf buchen</button>
@@ -3910,7 +3912,6 @@ setOptions('harvSub', opts(activeItems(db.sub),x=>x.id+' – '+x.strain));
 setOptions('packBucket', (db.buckets||[]).filter(x=>!['archiviert','aufgebraucht','kontaminiert','verkauft','verbraucht'].includes(String(x.status||''))).map(x=>`<option value="${x.id}">${esc(x.id)} – ${esc(x.product)}</option>`).join(''));
 try{ renderPackMixList(); }catch(e){ console.error('renderPackMixList',e); showRenderError('Dörrpilz-Abpacken',e); }
 setOptions('saleLot', activeItems(db.lots).filter(x=>x.qty>0).map(x=>`<option value="${x.id}">${esc(x.id)} Bestand ${x.qty}${x.product?' – '+esc(x.product):''}</option>`).join(''));
-setHTML('customerList', knownCustomerNames().map(n=>`<option value="${escHtml(n)}"></option>`).join(''));
 
 // Holzstämme
 let logType=(el('logSourceType')?.value||'dowel');
@@ -5041,6 +5042,30 @@ function knownCustomerNames(){
   for(const l of (db.lots||[])){ const n=String(l.lastCustomer||'').trim(); if(n&&!m.has(n.toLowerCase())) m.set(n.toLowerCase(),n); }
   return [...m.values()].sort((x,y)=>x.localeCompare(y,'de'));
 }
+// Kundenvorschläge mit eigener Liste (die Browser-Funktion «datalist» funktioniert auf iPhone/iPad unzuverlässig).
+(function(){
+  let box=null, cur=null;
+  function hide(){ if(box){ box.remove(); box=null; } cur=null; }
+  function pick(inp,name){ inp.value=name; hide(); inp.dispatchEvent(new Event('input',{bubbles:true})); }
+  function show(inp){
+    const q=inp.value.trim().toLowerCase();
+    const names=knownCustomerNames().filter(n=>!q||n.toLowerCase().includes(q)).slice(0,8);
+    hide(); if(!names.length||(names.length===1&&names[0].toLowerCase()===q)) return;
+    const parent=inp.parentElement; if(!parent) return;
+    if(getComputedStyle(parent).position==='static') parent.style.position='relative';
+    box=document.createElement('div'); box.className='cust-suggest'; cur=inp;
+    box.style.left=inp.offsetLeft+'px'; box.style.top=(inp.offsetTop+inp.offsetHeight-8)+'px'; box.style.width=inp.offsetWidth+'px';
+    names.forEach(n=>{ const d=document.createElement('div'); d.textContent=n;
+      const choose=e=>{ e.preventDefault(); pick(inp,n); };
+      d.addEventListener('pointerdown',choose); d.addEventListener('mousedown',e=>e.preventDefault()); d.addEventListener('click',choose);
+      box.appendChild(d); });
+    parent.appendChild(box);
+  }
+  document.addEventListener('focusin',e=>{ if(e.target&&e.target.dataset&&e.target.dataset.cust) show(e.target); });
+  document.addEventListener('input',e=>{ if(e.target&&e.target.dataset&&e.target.dataset.cust) show(e.target); });
+  document.addEventListener('focusout',e=>{ if(e.target&&e.target.dataset&&e.target.dataset.cust) setTimeout(()=>{ if(cur===e.target) hide(); },200); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') hide(); });
+})();
 // Verkauf eines Dörrpilz-Lots buchen (Kunde ist Pflicht, damit die Rückverfolgbarkeit stimmt).
 function bookLotSale(lotId,q,kunde){
   const l=by('lots',lotId); if(!l) return alert('Lot nicht gefunden.')||false;
@@ -6154,7 +6179,7 @@ function openQrAction(area,id){
     actions += `<button class="primary" onclick="scanGoMake('lager','bucket','${escHtml(escJs(id))}')">Dörrpilze abpacken</button>`;
     actions += `<button class="secondary" onclick="st('buckets','${escHtml(escJs(id))}','aufgebraucht'); closeQrAction();">Eimer aufgebraucht</button>`;
   }
-  const lotSale=area==='lots'?(qty>0&&!isArchivedStatus(item.status)?`<div class="card" style="box-shadow:none;margin-bottom:10px"><strong>Verkauf abbuchen</strong><div class="muted" style="margin-bottom:6px">Bestand: ${qty} Packung(en)</div><div class="form"><div><label>Kunde</label><input id="scanLotCustomer" list="customerList" autocomplete="off" placeholder="Name eingeben …"></div><div><label>Anzahl</label><input id="scanLotQty" type="number" min="1" max="${qty}" value="1"></div></div><button class="primary" onclick="scanSellLot('${escHtml(escJs(id))}')">Verkauf buchen</button></div>`:'<div class="muted" style="margin-bottom:10px">Kein Bestand mehr in diesem Lot – Verkauf nicht möglich.</div>'):'';
+  const lotSale=area==='lots'?(qty>0&&!isArchivedStatus(item.status)?`<div class="card" style="box-shadow:none;margin-bottom:10px"><strong>Verkauf abbuchen</strong><div class="muted" style="margin-bottom:6px">Bestand: ${qty} Packung(en)</div><div class="form"><div><label>Kunde</label><input id="scanLotCustomer" data-cust="1" autocomplete="off" autocapitalize="words" placeholder="Name eingeben …"></div><div><label>Anzahl</label><input id="scanLotQty" type="number" min="1" max="${qty}" value="1"></div></div><button class="primary" onclick="scanSellLot('${escHtml(escJs(id))}')">Verkauf buchen</button></div>`:'<div class="muted" style="margin-bottom:10px">Kein Bestand mehr in diesem Lot – Verkauf nicht möglich.</div>'):'';
   setHTML('qrActionContent', `${lotSale}<div class="qr-action-panel"><strong>${name}</strong><br>ID: ${esc(id)}<br>${item.date?'Datum: '+fmt(item.date)+'<br>':''}Bestand/Anzahl: ${qty}<br>Status: ${badge(item.status||'–')}</div>
     ${scanHarvestFirst}
     <div class="form"><div><label>Status ändern</label><select id="qrNewStatus">${opts}</select></div></div>
@@ -7417,7 +7442,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.114'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.115'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
