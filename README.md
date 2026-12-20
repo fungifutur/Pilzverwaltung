@@ -1,3 +1,11 @@
+# Version 1.5.117 – Bestellungen: schlanke Ansicht zum Umschalten
+
+- Auf der Seite **Bestellungen** gibt es neben «Bestellübersicht» den Knopf **«Ansicht: Ausführlich / Schlank»**. Die **ausführliche Ansicht bleibt der Normalfall**; deine Wahl wird auf dem Gerät gespeichert.
+- **Schlank:** Alle Bestellungen sind aufgeklappt und zeigen darunter die bestellten Produkte (mit Menge, SKU, Lagerzuordnung, «Fehlt»-Hinweis). Die Gelbfärbung bei Wunschdatum oder Bemerkung bleibt, das Wunschdatum steht rechts oben. Kunden- und interne Bemerkung erscheinen als Text, aber ohne Eingabefelder, ohne Knöpfe für Datum, Bemerkung speichern oder «Produzieren».
+- Nur die Darstellung ändert sich; Daten und Logik bleiben gleich.
+
+Vorherige Version 1.5.116:
+
 # Version 1.5.116 – QR-Schnellscanner auch auf iPhone/iPad und Firefox
 
 - Der **QR Schnellscanner** funktionierte nur in Chrome auf Android, weil er den eingebauten QR-Erkenner des Browsers (`BarcodeDetector`) brauchte. Safari auf iPhone/iPad und Firefox haben ihn nicht («Dieser Browser unterstützt den direkten QR-Scanner nicht»).
