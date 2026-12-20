@@ -9,7 +9,7 @@ let QRCode = null;
 try { ({ Pool } = require('pg')); } catch (_) { Pool = null; }
 try { QRCode = require('qrcode'); } catch (_) { QRCode = null; }
 
-const APP_VERSION = '1.5.118';
+const APP_VERSION = '1.5.119';
 const PORT = Number(process.env.PORT || 3000);
 const wooReconcileProgress = new Map();
 
@@ -2065,6 +2065,28 @@ async function handleApi(req, res) {
       const orders=ids.filter(id=>byId.has(id)).map(id=>{const o=byId.get(id);return {id,number:String(o.number||o.id),date_created:String(o.date_created||''),shipping:addr(o.shipping),billing:addr(o.billing),items:(o.line_items||[]).map(i=>({name:String(i.name||''),quantity:Number(i.quantity)||0,sku:String(i.sku||'')}))};});
       return sendJson(res,200,{ok:true,orders,missing:ids.filter(id=>!byId.has(id))});
     } catch(err){ return failJson(res,err,502,'Lieferschein-Daten konnten nicht aus WooCommerce geladen werden.'); }
+  }
+  if (url.pathname === '/api/woo/complete-orders') {
+    // Setzt ausgewählte, aktive Bestellungen in WooCommerce auf «abgeschlossen» (WooCommerce verschickt dabei seine normale Mail).
+    if (req.method !== 'POST') return sendJson(res,405,{error:'Nur POST erlaubt.'});
+    try {
+      const body=await readJson(req);
+      const ids=[...new Set((Array.isArray(body.ids)?body.ids:[]).map(x=>Math.trunc(Number(x))).filter(x=>Number.isFinite(x)&&x>0))].slice(0,100);
+      if(!ids.length) return sendJson(res,400,{error:'Keine Bestellungen ausgewählt.'});
+      const dbNow=await readData();
+      const results=[];
+      for(const id of ids){
+        const local=(dbNow.wooOrders||[]).find(o=>Number(o.id)===id);
+        if(!local || local.archived || !WOO_ACTIVE_STATUSES.includes(String(local.status||''))) { results.push({id,ok:false,error:'Bestellung ist nicht aktiv (schon abgeschlossen oder unbekannt).'}); continue; }
+        try {
+          const remote=await wooRequest(`/orders/${id}`,{method:'PUT',body:JSON.stringify({status:'completed'})});
+          await processWooOrderEvent(remote,'pilzverwaltung');
+          results.push({id,number:String(local.number||id),ok:true});
+        } catch(err){ results.push({id,number:String(local.number||id),ok:false,error:String(err&&err.message||err).slice(0,300)}); }
+      }
+      const db=await readData();
+      return sendJson(res,200,{ok:true,results,orders:db.wooOrders||[],reservations:db.wooReservations||[]});
+    } catch(err){ return failJson(res,err,502,'Bestellungen konnten nicht abgeschlossen werden.'); }
   }
   if (url.pathname === '/api/woo/order-internal-note') {
     if (req.method !== 'POST') return sendJson(res,405,{error:'Nur POST erlaubt.'});
