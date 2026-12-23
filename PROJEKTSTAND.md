@@ -1,3 +1,9 @@
+# Version 1.5.120 – Etikett: Herkunft statt «Unbekannt»
+
+- Auf Etiketten (z. B. Flüssigmyzel) stand «Unbekannt», wenn die Quelle der Master-Spritze «unbekannt» war, die Herkunft (z. B. `ME-CP008`) aber eingetragen war.
+- `originalSourceText` überspringt jetzt «unbekannt»-Werte, folgt der Kette auch über Master-Spritzen (Waren) und nutzt als letzte Rückfallebene das Feld Herkunft.
+- Vorherige Version 1.5.119:
+
 # Version 1.5.119 – Bestellungen per Checkbox abschliessen, Markierung wiederherstellen
 
 - In der Bestellübersicht gibt es neben «Lieferscheine erstellen / drucken» zwei neue Buttons: «Markierung wiederherstellen (N)» und «Als abgeschlossen markieren».

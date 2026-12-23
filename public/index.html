@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.119</title>
+<title>Pilzverwaltung Serverversion 1.5.120</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -139,7 +139,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.119</h1>
+<h1>Pilzverwaltung – Version 1.5.120</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -5659,19 +5659,24 @@ function relatedMasterCode(item){
 
 function originalSourceText(item){
   if(!item) return '';
+  const unknown=v=>/^\s*(unbekannt|unknown|-|–)?\s*$/i.test(String(v||''));
   const own = item.source || item.manualSource || item.note || '';
-  if(own && !/^DK-\d{4}-\d+/.test(String(own)) && !/^PET-\d{4}-\d+/.test(String(own)) && !/^LC-\d{4}-\d+/.test(String(own)) && !/^KB-\d{4}-\d+/.test(String(own))) return own;
-  if(item.dk){ const d=by('dk',item.dk); if(d && d.id) return originalSourceText(d) || d.source || ''; }
-  if(item.petri){ const p=by('petri',item.petri); if(p && p.id) return originalSourceText(p) || p.source || ''; }
-  if(item.lc){ const l=by('lc',item.lc); if(l && l.id) return originalSourceText(l) || l.source || ''; }
-  if(item.kb){ const k=by('kb',item.kb); if(k && k.id) return originalSourceText(k) || k.source || ''; }
-  if(item.sourceId){
-    for(const area of ['dk','petri','lc','kb']){
-      const x=by(area,item.sourceId);
-      if(x && x.id) return originalSourceText(x) || x.source || '';
+  if(!unknown(own) && !/^DK-\d{4}-\d+/.test(String(own)) && !/^PET-\d{4}-\d+/.test(String(own)) && !/^LC-\d{4}-\d+/.test(String(own)) && !/^KB-\d{4}-\d+/.test(String(own)) && !/^MS-\d{4}-\d+/.test(String(own))) return own;
+  if(item.dk){ const d=by('dk',item.dk); if(d && d.id) { const t=originalSourceText(d) || d.source || ''; if(!unknown(t)) return t; } }
+  if(item.petri){ const p=by('petri',item.petri); if(p && p.id) { const t=originalSourceText(p) || p.source || ''; if(!unknown(t)) return t; } }
+  if(item.lc){ const l=by('lc',item.lc); if(l && l.id) { const t=originalSourceText(l) || l.source || ''; if(!unknown(t)) return t; } }
+  if(item.kb){ const k=by('kb',item.kb); if(k && k.id) { const t=originalSourceText(k) || k.source || ''; if(!unknown(t)) return t; } }
+  const ids=[item.sourceId,item.syringe].filter(Boolean);
+  for(const sid of ids){
+    for(const area of ['dk','petri','lc','kb','goods']){
+      const x=by(area,sid);
+      if(x && x.id){ const t=originalSourceText(x) || x.source || ''; if(!unknown(t)) return t; }
     }
   }
-  return own;
+  // Herkunft (z. B. Kaufquelle/Lieferant «ME-CP008») als letzte Rückfallebene
+  const h=item.herkunft||item.origin||'';
+  if(!unknown(h)) return h;
+  return unknown(own)?'':own;
 }
 
 function labelShortCode(item){
@@ -7523,7 +7528,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.119'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.120'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
