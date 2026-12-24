@@ -1,3 +1,10 @@
+# Version 1.5.121 – Bestandsliste drucken
+
+- Neue Seite «Bestandsliste drucken» (Menü Kulturen): Kontrollliste zum Nachzählen für Dauerkulturen, Petrischalen, Flüssigmyzel, Spritzen, Master-Spritzen, Dübel und Holzstämme; optional Substratsäcke (nur Status «im Fruchtungsraum»).
+- Pro Sparte nach Status gruppiert (am durchwachsen, durchwachsen, fertig durchwachsen, beimpft, im Fruchtungsraum, im Kühlschrank, lagernd, übrige), darin alphabetisch nach Pilzart und ID. Archivierte/verbrauchte Einträge fehlen.
+- Spalten: Kästchen, ID, Pilzart, Master/Herkunft, Datum, Grösse, Soll, leere Spalte «Gezählt». Es werden keine Daten gespeichert.
+- Vorherige Version 1.5.120:
+
 # Version 1.5.120 – Etikett: Herkunft statt «Unbekannt»
 
 - Auf Etiketten (z. B. Flüssigmyzel) stand «Unbekannt», wenn die Quelle der Master-Spritze «unbekannt» war, die Herkunft (z. B. `ME-CP008`) aber eingetragen war.

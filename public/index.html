@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.120</title>
+<title>Pilzverwaltung Serverversion 1.5.121</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -139,7 +139,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.120</h1>
+<h1>Pilzverwaltung – Version 1.5.121</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -157,6 +157,7 @@ nav button.top-link{font-weight:bold}
 <button onclick="show('lc',this)">Flüssigmyzel</button>
 <button onclick="show('kb',this)">Körnerbrut</button>
 <button onclick="show('mastersyringes',this)">Master-Spritzen</button>
+<button onclick="show('stocklist',this); renderStockListForm()">Bestandsliste drucken</button>
 </div>
 <button class="nav-group-title" onclick="toggleNavGroup('substrateGroup')">▶ Substratsäcke</button>
 <div id="substrateGroup" class="nav-group">
@@ -616,6 +617,12 @@ nav button.top-link{font-weight:bold}
 <div class="card"><table><thead><tr><th>ID / Lot</th><th>Typ</th><th>SKU</th><th>Strain / Set</th><th>Quelle</th><th>Datum</th><th>Typ</th><th>Bestand Produkte</th><th>Komponenten</th><th>Status</th><th>Aktion</th></tr></thead><tbody id="dowelsRows"></tbody></table></div>
 </section>
 
+<section id="stocklist" class="section">
+<h2>Bestandsliste drucken</h2>
+<div class="card"><p class="muted">Druckt eine Kontrollliste zum Nachzählen der Bestände: pro Sparte alphabetisch nach Pilzart, gruppiert nach Status (am durchwachsen, im Kühlschrank usw.). Mit Kästchen zum Abhaken und einer freien Spalte «Gezählt».</p>
+<div id="stockListSparten" style="display:flex;flex-direction:column;gap:6px;margin:10px 0"></div>
+<button class="primary" onclick="printStockList()">Bestandsliste drucken</button></div>
+</section>
 <section id="syringes" class="section">
 <h2>Verkaufsspritzen</h2>
 <div class="card"><strong>Bestand pro Strain:</strong><br><span id="syringesSummary"></span></div>
@@ -2472,6 +2479,46 @@ const lsBar=active.length?`<div class="card" style="display:flex;gap:10px;align-
   // Offene Bestellungen bleiben offen, ungespeicherte Bemerkungen gehen beim Neuzeichnen nicht verloren.
   document.querySelectorAll('#wooOrdersRows details[data-oid]').forEach(d=>{if(keepOpen.has(d.dataset.oid))d.open=true;});
   Object.keys(drafts).forEach(id=>{const t=document.getElementById('woo-note-'+id);if(t)t.value=drafts[id];});
+}
+// --- Bestandsliste zum Nachzählen drucken ---
+const STOCK_SPARTEN=[
+  {key:'dk',label:'Dauerkulturen',on:true,items:()=>activeItems(db.dk),qty:x=>x.count,size:x=>'',origin:x=>dkOriginText(x)},
+  {key:'petri',label:'Petrischalen',on:true,items:()=>activeItems(db.petri),qty:x=>x.count!=null?x.count:x.qty,size:x=>'',origin:x=>petriOriginText(x)},
+  {key:'lc',label:'Flüssigmyzel',on:true,items:()=>activeItems(db.lc),qty:x=>1,size:x=>x.volume?x.volume+' ml':'',origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}},
+  {key:'syr',label:'Spritzen',on:true,items:()=>activeItems(db.goods).filter(x=>x.type==='Spritzen'),qty:x=>x.qty,size:x=>x.size||x.variant||'',origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}},
+  {key:'msyr',label:'Master-Spritzen',on:true,items:()=>activeItems(db.goods).filter(x=>x.type==='Master-Spritzen'),qty:x=>x.qty,size:x=>x.size||x.variant||'',origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}},
+  {key:'dowel',label:'Dübel',on:true,items:()=>activeItems(db.goods).filter(x=>x.type==='Dübel'||x.type==='Dübel-Set'),qty:x=>x.qty,size:x=>x.size||x.variant||'',origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}},
+  {key:'logs',label:'Holzstämme',on:true,items:()=>activeItems(db.logs),qty:x=>x.qty,size:x=>[x.diameter?'Ø'+x.diameter:'',x.length?x.length+' cm':''].filter(Boolean).join(' × '),origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}},
+  {key:'sub',label:'Substratsäcke (nur im Fruchtungsraum)',on:false,items:()=>(db.sub||[]).filter(x=>x.status==='im Fruchtungsraum'),qty:x=>x.qty!=null?x.qty:1,size:x=>x.substrate||x.variant||'',origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}}
+];
+const STOCK_STATUS_ORDER=['am durchwachsen','durchwachsen','fertig durchwachsen','beimpft','im Fruchtungsraum','im Kühlschrank','lagernd'];
+function renderStockListForm(){ setHTML('stockListSparten',STOCK_SPARTEN.map(sp=>`<label style="display:flex;gap:8px;align-items:center;font-weight:normal"><input type="checkbox" class="stock-sp" value="${sp.key}" ${sp.on?'checked':''} style="width:auto;margin:0"> ${escHtml(sp.label)}</label>`).join('')); }
+function stockListHtml(keys){
+  const today=new Date().toLocaleDateString('de-CH');
+  const cmp=(a,b)=>String(a.strain||a.product||'').localeCompare(String(b.strain||b.product||''),'de')||String(a.id).localeCompare(String(b.id),'de',{numeric:true});
+  const rank=st=>{const i=STOCK_STATUS_ORDER.findIndex(v=>v.toLowerCase()===String(st||'').toLowerCase());return i<0?99:i;};
+  let body='';
+  for(const sp of STOCK_SPARTEN.filter(x=>keys.includes(x.key))){
+    const items=sp.items().slice().sort((a,b)=>rank(a.status)-rank(b.status)||String(a.status||'').localeCompare(String(b.status||''),'de')||cmp(a,b));
+    body+=`<h2>${escHtml(sp.label)} <small>(${items.length})</small></h2>`;
+    if(!items.length){ body+='<p class="muted">Keine Einträge.</p>'; continue; }
+    let last=null,rows='';
+    for(const x of items){
+      const st=String(x.status||'–');
+      if(st!==last){ rows+=`<tr class="grp"><td colspan="8">${escHtml(st)}</td></tr>`; last=st; }
+      const q=sp.qty(x);
+      rows+=`<tr><td class="chk">☐</td><td>${escHtml(x.id)}</td><td>${escHtml(x.strain||x.product||'')}</td><td>${escHtml(sp.origin(x)||'–')}</td><td>${escHtml(fmt(x.date||''))}</td><td>${escHtml(sp.size(x)||'')}</td><td class="num">${escHtml(q==null?'':String(q))}</td><td class="count"></td></tr>`;
+    }
+    body+=`<table><thead><tr><th></th><th>ID</th><th>Pilzart</th><th>Master / Herkunft</th><th>Datum</th><th>Grösse</th><th>Soll</th><th>Gezählt</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  const css='@page{size:A4;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#111}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:16px 0 4px;break-after:avoid}h2 small{font-weight:normal;color:#666}table{width:100%;border-collapse:collapse;margin-bottom:8px}th{font-size:9px;text-transform:uppercase;color:#555;text-align:left;border-bottom:1.5px solid #222;padding:3px 4px}td{padding:3px 4px;border-bottom:1px solid #ddd;vertical-align:top}tr{break-inside:avoid}.grp td{background:#eee;font-weight:700;border-bottom:1px solid #999}.chk{width:16px;font-size:14px}.num{text-align:right;width:40px}.count{width:70px;border-left:1px solid #bbb}.muted{color:#666}.toolbar{padding:10px;text-align:center}@media print{.toolbar{display:none}}';
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Bestandsliste</title><style>${css}</style></head><body><div class="toolbar"><button onclick="window.print()">Drucken / als PDF speichern</button></div><h1>Bestandsliste</h1><div class="muted">Stand ${escHtml(today)} · fungi futuri</div>${body}</body></html>`;
+}
+function printStockList(){
+  const keys=[...document.querySelectorAll('.stock-sp:checked')].map(c=>c.value);
+  if(!keys.length) return alert('Bitte mindestens eine Sparte auswählen.');
+  const w=window.open('','_blank'); if(!w) return alert('Das Druckfenster wurde vom Browser blockiert. Bitte Pop-ups erlauben.');
+  w.document.open(); w.document.write(stockListHtml(keys)); w.document.close();
 }
 // --- Lieferscheine aus den Bestellungen drucken (Adressen live aus WooCommerce, nicht gespeichert) ---
 const lsSelected=new Set();
@@ -7528,7 +7575,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.120'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.121'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
