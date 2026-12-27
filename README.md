@@ -1,3 +1,9 @@
+# Version 1.5.123 – Mindestbestände drucken, kleinere Gebinde zuerst
+
+- Auf der Seite «Mindestbestände» gibt es den Button «Mindestbestände drucken» (A4 quer): gruppiert nach Bereich wie auf dem Bildschirm, alphabetisch nach Produkt/Pilzart. Spalten: Produkt, Master/Herkunft, Variante, SKU, Mindest, Bestand, Reserve, Verkaufbar und eine leere Spalte «Gezählt». Unter dem Mindestbestand liegende Zeilen sind rot hinterlegt (⚠).
+- Innerhalb desselben Produkts steht das kleinere Gebinde vor dem grösseren (z. B. 1 kg vor 2.5 kg, 100 ml vor 500 ml vor 1 l). Die Grösse wird aus der Variante, sonst aus der SKU (z. B. `…_1000g`) gelesen; ohne erkennbare Grösse steht der Eintrag zuletzt. Diese Reihenfolge gilt auch in der Bildschirmansicht.
+- Vorherige Version 1.5.122:
+
 # Version 1.5.122 – Bestandsliste: Körnerbrut
 
 - Die Bestandsliste (Menü Kulturen → «Bestandsliste drucken») enthält jetzt auch die Sparte Körnerbrut (nach Flüssigmyzel, vorangekreuzt).
