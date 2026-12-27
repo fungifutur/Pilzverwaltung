@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.121</title>
+<title>Pilzverwaltung Serverversion 1.5.122</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -139,7 +139,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.121</h1>
+<h1>Pilzverwaltung – Version 1.5.122</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -2485,6 +2485,7 @@ const STOCK_SPARTEN=[
   {key:'dk',label:'Dauerkulturen',on:true,items:()=>activeItems(db.dk),qty:x=>x.count,size:x=>'',origin:x=>dkOriginText(x)},
   {key:'petri',label:'Petrischalen',on:true,items:()=>activeItems(db.petri),qty:x=>x.count!=null?x.count:x.qty,size:x=>'',origin:x=>petriOriginText(x)},
   {key:'lc',label:'Flüssigmyzel',on:true,items:()=>activeItems(db.lc),qty:x=>1,size:x=>x.volume?x.volume+' ml':'',origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}},
+  {key:'kb',label:'Körnerbrut',on:true,items:()=>activeItems(db.kb),qty:x=>x.qty!=null?x.qty:1,size:x=>x.size||'',origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}},
   {key:'syr',label:'Spritzen',on:true,items:()=>activeItems(db.goods).filter(x=>x.type==='Spritzen'),qty:x=>x.qty,size:x=>x.size||x.variant||'',origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}},
   {key:'msyr',label:'Master-Spritzen',on:true,items:()=>activeItems(db.goods).filter(x=>x.type==='Master-Spritzen'),qty:x=>x.qty,size:x=>x.size||x.variant||'',origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}},
   {key:'dowel',label:'Dübel',on:true,items:()=>activeItems(db.goods).filter(x=>x.type==='Dübel'||x.type==='Dübel-Set'),qty:x=>x.qty,size:x=>x.size||x.variant||'',origin:x=>{const i=cultureIdentityForItem(x);return i.master||i.origin||'';}},
@@ -7575,7 +7576,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.121'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.122'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
