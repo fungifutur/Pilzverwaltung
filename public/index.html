@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.122</title>
+<title>Pilzverwaltung Serverversion 1.5.123</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -139,7 +139,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.122</h1>
+<h1>Pilzverwaltung – Version 1.5.123</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -790,6 +790,7 @@ nav button.top-link{font-weight:bold}
 <div class="card">
 <h3>Definierte Mindestbestände & Verkaufsreserven</h3>
 <p class="muted">Die Mindestbestände sind nach Bereich als aufklappbare Gruppen organisiert.</p>
+<p><button class="secondary" onclick="printMinStockList()">Mindestbestände drucken</button></p>
 <div id="minGroups"></div>
 </div>
 </section>
@@ -2521,6 +2522,26 @@ function printStockList(){
   const w=window.open('','_blank'); if(!w) return alert('Das Druckfenster wurde vom Browser blockiert. Bitte Pop-ups erlauben.');
   w.document.open(); w.document.write(stockListHtml(keys)); w.document.close();
 }
+function minStockListHtml(){
+  const groups=groupMinStocksByArea(db.minStocks||[]);
+  const today=new Date().toLocaleDateString('de-CH');
+  let body='';
+  for(const g of groups){
+    const rows=g.items.map(x=>{
+      const stock=minStockStock(x), saleable=saleableForMinStock(x), low=stock<(+x.qty||0);
+      return `<tr${low?' class="low"':''}><td class="chk">☐</td><td>${escHtml(x.product||'–')}</td><td>${escHtml(minIdentityText(x)||'–')}</td><td>${escHtml(x.variant||'alle')}</td><td>${escHtml(effectiveMinStockSku(x)||'–')}</td><td class="num">${escHtml(String(x.qty??''))}</td><td class="num">${escHtml(String(stock))}${low?' ⚠':''}</td><td class="num">${x.reserveActive===false?'–':escHtml(String(x.reserve||0))}</td><td class="num">${escHtml(String(saleable))}</td><td class="count"></td></tr>`;
+    }).join('');
+    body+=`<h2>${escHtml(areaLabel(g.area))} <small>(${g.items.length})</small></h2><table><thead><tr><th></th><th>Produkt / Pilzart</th><th>Master / Herkunft</th><th>Variante</th><th>SKU</th><th>Mindest</th><th>Bestand</th><th>Reserve</th><th>Verkaufbar</th><th>Gezählt</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  if(!body) body='<p class="muted">Keine Mindestbestände definiert.</p>';
+  const css='@page{size:A4 landscape;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#111}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:16px 0 4px;break-after:avoid}h2 small{font-weight:normal;color:#666}table{width:100%;border-collapse:collapse;margin-bottom:8px}th{font-size:9px;text-transform:uppercase;color:#555;text-align:left;border-bottom:1.5px solid #222;padding:3px 4px}td{padding:3px 4px;border-bottom:1px solid #ddd;vertical-align:top}tr{break-inside:avoid}.low td{background:#fdecea}.chk{width:16px;font-size:14px}.num{text-align:right;width:55px}.count{width:70px;border-left:1px solid #bbb}.muted{color:#666}.toolbar{padding:10px;text-align:center}@media print{.toolbar{display:none}}';
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Mindestbestände</title><style>${css}</style></head><body><div class="toolbar"><button onclick="window.print()">Drucken / als PDF speichern</button></div><h1>Mindestbestände</h1><div class="muted">Stand ${escHtml(today)} · fungi futuri · rot markiert = unter Mindestbestand</div>${body}</body></html>`;
+}
+function printMinStockList(){
+  migrateLegacyMinStockIdentity();
+  const w=window.open('','_blank'); if(!w) return alert('Das Druckfenster wurde vom Browser blockiert. Bitte Pop-ups erlauben.');
+  w.document.open(); w.document.write(minStockListHtml()); w.document.close();
+}
 // --- Lieferscheine aus den Bestellungen drucken (Adressen live aus WooCommerce, nicht gespeichert) ---
 const lsSelected=new Set();
 function lsUpdateButton(){ const b=el('lsPrintBtn'); if(b) b.textContent='Lieferscheine erstellen / drucken ('+lsSelected.size+')'; }
@@ -3285,10 +3306,18 @@ function restoreMinProductSelection(m){
 
 function minIdentityText(m){ return m.masterCode||m.master||m.origin||m.herkunft||''; }
 function minStockNeedsIdentity(m){ return ['petri','lc','kb','sub','dowels','syringes','mastersyringes'].includes(m.area) && !minIdentityText(m); }
+// Gebindegrösse für die Sortierung (kleiner vor grösser): aus Variante, sonst aus der SKU (z. B. «…_1000g»). g/kg bzw. ml/l werden umgerechnet.
+function minSizeValue(m){
+  const txt=[m&&m.variant,effectiveMinStockSku(m)].map(v=>String(v||'')).find(v=>/\d/.test(v)&&/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)(?![a-zA-Z])/i.test(v))||'';
+  const r=txt.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)(?![a-zA-Z])/i); if(!r) return Infinity;
+  const n=parseFloat(r[1].replace(',','.')), u=r[2].toLowerCase();
+  return (u==='kg'||u==='l')?n*1000:n;
+}
+function minSizeCmp(a,b){ const x=minSizeValue(a), y=minSizeValue(b); return x===y?0:(x<y?-1:1); }
 function groupMinStocksByArea(rows){
   const order=['lc','kb','sub','syringes','mastersyringes','dowels','logs','lots','dk','petri'];
   const g={}; (rows||[]).forEach(x=>{ (g[x.area]||(g[x.area]=[])).push(x); });
-  return Object.keys(g).sort((a,b)=>{const ai=order.indexOf(a),bi=order.indexOf(b);return (ai<0?999:ai)-(bi<0?999:bi)||areaLabel(a).localeCompare(areaLabel(b));}).map(area=>({area,items:g[area].slice().sort((a,b)=>String(a.product||a.strain||'').localeCompare(String(b.product||b.strain||''),'de-CH',{sensitivity:'base',numeric:true}) || String(a.variant||'').localeCompare(String(b.variant||''),'de-CH',{numeric:true}))}));
+  return Object.keys(g).sort((a,b)=>{const ai=order.indexOf(a),bi=order.indexOf(b);return (ai<0?999:ai)-(bi<0?999:bi)||areaLabel(a).localeCompare(areaLabel(b));}).map(area=>({area,items:g[area].slice().sort((a,b)=>String(a.product||a.strain||'').localeCompare(String(b.product||b.strain||''),'de-CH',{sensitivity:'base',numeric:true}) || minSizeCmp(a,b) || String(a.variant||'').localeCompare(String(b.variant||''),'de-CH',{numeric:true}))}));
 }
 function renderMinStockAccordions(){
   migrateLegacyMinStockIdentity();
@@ -7576,7 +7605,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.122'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.123'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
