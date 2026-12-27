@@ -415,9 +415,9 @@ describe('Pilzverwaltung 1.5.123 gegen PostgreSQL', { skip }, () => {
     doc.kb = (doc.kb || []).concat([1, 2, 3].map(n => ({ id: 'KB-DUP-' + n, sku: 'DUP_TEST', strain: 'Dup', status: 'im Kühlschrank', date: '2026-01-0' + n })));
     const save = await A.req('POST', '/api/data', { body: doc, headers: { 'x-data-version': a.headers.get('x-data-version') } });
     assert.equal(save.status, 200);
-    const items = [{ id: 93011, name: 'Test', sku: 'DUP_TEST', quantity: 1, product_id: 1, variation_id: 0, total: '10' }, { id: 93012, name: 'Test', sku: 'DUP_TEST', quantity: 1, product_id: 1, variation_id: 0, total: '10' }];
-    await webhook(wooOrder(9301, 'processing', items), 'order.created'); await settled();
-    const rows = (await db.query(`SELECT r->>'batchId' AS b, sum((r->>'qty')::int) AS q FROM app_state, jsonb_array_elements(data->'wooReservations') r WHERE (r->>'orderId')::int=9301 AND r->>'status'='reserved' GROUP BY 1`)).rows;
+    const items = [{ id: 93101, name: 'Test', sku: 'DUP_TEST', quantity: 1, product_id: 1, variation_id: 0, total: '10' }, { id: 93102, name: 'Test', sku: 'DUP_TEST', quantity: 1, product_id: 1, variation_id: 0, total: '10' }];
+    await webhook(wooOrder(9310, 'processing', items), 'order.created'); await settled();
+    const rows = (await db.query(`SELECT r->>'batchId' AS b, sum((r->>'qty')::int) AS q FROM app_state, jsonb_array_elements(data->'wooReservations') r WHERE (r->>'orderId')::int=9310 AND r->>'status'='reserved' GROUP BY 1`)).rows;
     assert.equal(rows.reduce((n, r) => n + Number(r.q), 0), 2, 'beide Positionen sind reserviert');
     assert.ok(rows.every(r => Number(r.q) <= 1), 'keine Charge (Menge 1) ist doppelt reserviert: ' + JSON.stringify(rows));
     assert.equal(rows.length, 2, 'zwei verschiedene Chargen');
