@@ -1,3 +1,8 @@
+# Version 1.5.122 – Bestandsliste: Körnerbrut
+
+- Die Bestandsliste (Menü Kulturen → «Bestandsliste drucken») enthält jetzt auch die Sparte Körnerbrut (nach Flüssigmyzel, vorangekreuzt).
+- Vorherige Version 1.5.121:
+
 # Version 1.5.121 – Bestandsliste drucken
 
 - Neue Seite «Bestandsliste drucken» (Menü Kulturen): Kontrollliste zum Nachzählen für Dauerkulturen, Petrischalen, Flüssigmyzel, Spritzen, Master-Spritzen, Dübel und Holzstämme; optional Substratsäcke (nur Status «im Fruchtungsraum»).
