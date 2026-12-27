@@ -1,3 +1,10 @@
+# Version 1.5.124 – Keine negativen Lagerwerte in WooCommerce nach Bestellungen
+
+- Die Pilzverwaltung meldet nie einen Bestand unter 0 an WooCommerce (`max(0, …)`). Negative Werte entstehen, weil WooCommerce bei einer Bestellung selbst Bestand abzieht; war der Bestand der Pilzverwaltung schon 0, hat sich nichts geändert und es wurde nichts zurückgemeldet.
+- Neu: Bei jedem Bestellereignis (neu, geändert, abgeschlossen) werden alle SKUs der Bestellung, bei denen der Auto-Sync aktiv ist, erneut an WooCommerce gemeldet. Der Wert (mindestens 0) überschreibt dann den negativen Wert.
+- Nicht betroffen: SKUs ohne aktiven Auto-Sync (WooCommerce verwaltet sie selbst) und bereits bestehende Minuswerte, bis die SKU wieder bestellt oder geändert wird (Abhilfe: Sync für die SKU kurz aus-/einschalten oder «Alle synchronisieren»).
+- Vorherige Version 1.5.123:
+
 # Version 1.5.123 – Mindestbestände drucken, kleinere Gebinde zuerst
 
 - Auf der Seite «Mindestbestände» gibt es den Button «Mindestbestände drucken» (A4 quer): gruppiert nach Bereich wie auf dem Bildschirm, alphabetisch nach Produkt/Pilzart. Spalten: Produkt, Master/Herkunft, Variante, SKU, Mindest, Bestand, Reserve, Verkaufbar und eine leere Spalte «Gezählt». Unter dem Mindestbestand liegende Zeilen sind rot hinterlegt (⚠).

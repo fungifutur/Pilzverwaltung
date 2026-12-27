@@ -9,7 +9,7 @@ let QRCode = null;
 try { ({ Pool } = require('pg')); } catch (_) { Pool = null; }
 try { QRCode = require('qrcode'); } catch (_) { QRCode = null; }
 
-const APP_VERSION = '1.5.123';
+const APP_VERSION = '1.5.124';
 const PORT = Number(process.env.PORT || 3000);
 const wooReconcileProgress = new Map();
 
@@ -1138,20 +1138,23 @@ async function syncSkuToWoo(db, sku, reason='Bestandsänderung') {
     return {sku,stock,ok:false,error:err.message};
   }
 }
-async function syncChangedSkus(oldDb, newDb, reason='Bestandsänderung') {
+async function syncChangedSkus(oldDb, newDb, reason='Bestandsänderung', forceSkus=[]) {
   if (!wooConfigured()) return [];
   const oldSync = new Set(allSyncSkus(oldDb));
   const newSync = new Set(allSyncSkus(newDb));
   const candidates = new Set([...oldSync, ...newSync]);
-  return withStockCache(oldDb, () => withStockCache(newDb, () => syncChangedSkusInner(oldDb, newDb, reason, oldSync, newSync, candidates)));
+  return withStockCache(oldDb, () => withStockCache(newDb, () => syncChangedSkusInner(oldDb, newDb, reason, oldSync, newSync, candidates, forceSkus)));
 }
-async function syncChangedSkusInner(oldDb, newDb, reason, oldSync, newSync, candidates) {
+async function syncChangedSkusInner(oldDb, newDb, reason, oldSync, newSync, candidates, forceSkus=[]) {
   // Neu aktivierte Auto-Sync-SKUs werden sofort initial nach WooCommerce geschrieben,
   // auch wenn sich der interne Bestand beim Einschalten selbst nicht verändert hat.
   const changed = [...candidates].filter(sku =>
     (newSync.has(sku) && !oldSync.has(sku)) ||
     saleableStock(oldDb,sku) !== saleableStock(newDb,sku)
   );
+  // Bestellte SKUs werden immer neu gemeldet: WooCommerce zieht bei einer Bestellung selbst Bestand ab und kann dabei ins Minus fallen,
+  // auch wenn sich der Bestand der Pilzverwaltung (bereits 0) nicht ändert. Der absolute Wert (nie unter 0) überschreibt das wieder.
+  for (const sku of forceSkus) if (sku && newSync.has(sku) && !changed.includes(sku)) changed.push(sku);
   const results=[];
   for (const sku of changed) {
     const initial = newSync.has(sku) && !oldSync.has(sku);
@@ -1542,7 +1545,7 @@ async function processWooOrderEvent(rawOrder, source='webhook', topic='') {
     // Erst speichern, dann an WooCommerce melden (INT-05): Schlägt das Speichern fehl, hat der Shop keinen Bestand erhalten,
     // den die Pilzverwaltung nicht kennt. Fehlgeschlagene Meldungen werden als «pending» protokolliert und automatisch wiederholt.
     await writeData(db,'server_limited');
-    const syncResults=await syncChangedSkus(before,db,`Woo Bestellung #${order.number}`);
+    const syncResults=await syncChangedSkus(before,db,`Woo Bestellung #${order.number}`,(order.items||[]).map(i=>String(i.sku||'')).filter(Boolean));
     if(syncResults.length) await persistSyncLog(db);
     return {order,reservations:(db.wooReservations||[]).filter(r=>String(r.orderId)===String(order.id)&&r.status==='reserved')};
   });
