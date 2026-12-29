@@ -1,3 +1,9 @@
+# Version 1.5.124 – Testgruppen: offene Säcke sichtbar, Gruppe beenden
+
+- Eine Testgruppe galt nur als beendet, wenn alle Säcke «kontaminiert» oder «Test beendet» waren. Hatte ein Sack einen anderen Endstatus (verbraucht, aufgebraucht, verkauft, entsorgt, archiviert), blieb die Gruppe «laufend», obwohl der Sack in keiner Liste mehr stand. Diese Endstatus zählen jetzt auch als erledigt.
+- Bei laufenden Testgruppen steht neu «Noch offen: Sack-ID (Status)» und ein Button «Offene Säcke als „Test beendet“ markieren», damit sich die Gruppe abschliessen lässt.
+- Vorherige Version 1.5.123:
+
 # Version 1.5.123 – Mindestbestände drucken, kleinere Gebinde zuerst
 
 - Auf der Seite «Mindestbestände» gibt es den Button «Mindestbestände drucken» (A4 quer): gruppiert nach Bereich wie auf dem Bildschirm, alphabetisch nach Produkt/Pilzart. Spalten: Produkt, Master/Herkunft, Variante, SKU, Mindest, Bestand, Reserve, Verkaufbar und eine leere Spalte «Gezählt». Unter dem Mindestbestand liegende Zeilen sind rot hinterlegt (⚠).

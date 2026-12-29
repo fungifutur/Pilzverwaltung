@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.123</title>
+<title>Pilzverwaltung Serverversion 1.5.124</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -139,7 +139,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.123</h1>
+<h1>Pilzverwaltung – Version 1.5.124</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -7465,17 +7465,33 @@ function exportProtocolXlsx(){
 
 
 // ===== Testgruppen: laufend / beendet =====
+// Ein Sack gilt als erledigt, sobald er einen Endstatus hat (kontaminiert, Test beendet, aber auch verbraucht/verkauft/entsorgt/archiviert).
+// Sonst bliebe eine Testgruppe ewig «laufend», obwohl ihr letzter Sack in keiner Liste mehr auftaucht.
+const TEST_SUB_END_STATUS=['kontaminiert','test beendet','verbraucht','aufgebraucht','archiviert','verkauft','entsorgt','beimpft / verwendet'];
+function testSubOpen(s){ return !TEST_SUB_END_STATUS.includes(String(s.status||'').toLowerCase()); }
 function testGroupDone(g){
   const subs=(db.sub||[]).filter(s=>s.testId===g.id);
-  return subs.length>0 && subs.every(s=>{const st=String(s.status||'').toLowerCase();return st==='kontaminiert'||st==='test beendet';});
+  return subs.length>0 && subs.every(s=>!testSubOpen(s));
+}
+function finishTestGroup(groupId){
+  const open=(db.sub||[]).filter(s=>s.testId===groupId&&testSubOpen(s));
+  if(!open.length) return alert('Alle Säcke dieser Testgruppe sind schon beendet.');
+  if(!confirm(open.length+' offene(n) Sack/Säcke von '+groupId+' als «Test beendet» markieren?\n\n'+open.map(x=>x.id+' ('+(x.status||'–')+')').join(', '))) return;
+  open.forEach(s=>{ s.status='Test beendet'; s.testEndDate=today(); s.qty=0; archiveLog('sub',s.id,'Test beendet','Testgruppe '+groupId+' abgeschlossen'); });
+  save('Testgruppe '+groupId+' beendet.');
 }
 function testGroupStrain(g){
   const sub=(db.sub||[]).find(s=>s.testId===g.id&&s.strain);
   return (sub&&sub.strain)||'(ohne Pilzart)';
 }
+function openSacksHtml(g){
+  const open=(db.sub||[]).filter(s=>s.testId===g.id&&testSubOpen(s));
+  if(!open.length) return '';
+  return `<br><span class="muted">Noch offen: ${open.map(x=>esc(x.id)+' ('+esc(x.status||'–')+')').join(', ')}</span> <button class="secondary" onclick="finishTestGroup('${esc(g.id)}')">Offene Säcke als «Test beendet» markieren</button>`;
+}
 function testGroupCardHtml(g){
   const stt=testGroupStats(g.id);
-  return `<div class="card" style="box-shadow:none;margin:8px 0"><strong>${esc(g.id)}</strong> ${esc(g.name||'')}<br><span class="muted">${esc(g.desc||'')}</span><br>Gestartet: ${stt.started} | Auswertbar ohne Konti: ${stt.usable} | Fruchtungsraum: ${stt.fruiting} | Konti: ${stt.contam} (${stt.contamPct}%) | Beendet: ${stt.ended}<br>Ø Tage bis Fruchtungsraum: ${stt.daysToFruiting ?? '–'} | Ø Tage bis 1. Ernte: ${stt.daysToFirst ?? '–'} | Ø 1.–2. Ernte: ${stt.daysFirstSecond ?? '–'}<br>Gesamtertrag brutto: ${stt.totalWeight} g | Ø brutto pro gestarteten Sack: ${stt.avgWeight} g<br>Gesamtertrag bereinigt ohne Kontis: ${stt.cleanWeight} g | Ø bereinigt pro auswertbaren Sack: ${stt.avgWeightClean} g</div>`;
+  return `<div class="card" style="box-shadow:none;margin:8px 0"><strong>${esc(g.id)}</strong> ${esc(g.name||'')}<br><span class="muted">${esc(g.desc||'')}</span><br>Gestartet: ${stt.started} | Auswertbar ohne Konti: ${stt.usable} | Fruchtungsraum: ${stt.fruiting} | Konti: ${stt.contam} (${stt.contamPct}%) | Beendet: ${stt.ended}<br>Ø Tage bis Fruchtungsraum: ${stt.daysToFruiting ?? '–'} | Ø Tage bis 1. Ernte: ${stt.daysToFirst ?? '–'} | Ø 1.–2. Ernte: ${stt.daysFirstSecond ?? '–'}<br>Gesamtertrag brutto: ${stt.totalWeight} g | Ø brutto pro gestarteten Sack: ${stt.avgWeight} g<br>Gesamtertrag bereinigt ohne Kontis: ${stt.cleanWeight} g | Ø bereinigt pro auswertbaren Sack: ${stt.avgWeightClean} g${testGroupDone(g)?'':openSacksHtml(g)}</div>`;
 }
 function tgdGroups(){
   const sel=el('tgdStrain')?.value||'';
@@ -7605,7 +7621,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.123'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.124'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });
