@@ -1,3 +1,11 @@
+# Version 1.5.125 – Testauswertungen: Gruppen zusammenfassen, Datei hochladen, archivieren
+
+- Auf «Testgruppen beendet» hat jede Testgruppe eine Checkbox. Ausgewählte Gruppen (auch mit verschiedenen Transferdaten/Substratmischungen und Pilzarten) lassen sich mit einem Namen zu einer **Auswertung** (`AUS-JJJJ-NNNN`) zusammenfassen. Die Gruppen verschwinden dann aus der Einzelliste und stehen in der Auswertung.
+- Pro Auswertung: CSV-Export der Säcke bzw. Gruppen nur dieser Auswertung, Upload einer Auswertungsdatei (PDF, Word, Excel, CSV, Text, Markdown, PNG, JPG; max. 5 MB), Herunterladen/Entfernen der Datei, einzelne Gruppen entfernen, Auswertung auflösen.
+- **Archivieren** (auch ohne Datei möglich): Die Auswertung wandert in «Archivierte Auswertungen» (mit Download und «Zurückholen»). Es gehen keine Daten verloren.
+- Technik: neue Sammlung `testReports` im Datenbestand (nur Metadaten); die Dateien liegen getrennt in der Tabelle `app_test_report_files` (`/api/test-reports/file?id=…`, GET/POST/DELETE, nur mit Anmeldung, Download immer als Anhang). Hinweis: Die Dateien sind nicht Teil des JSON-Tagesbackups.
+- Vorherige Version 1.5.124:
+
 # Version 1.5.124 – Testgruppen: offene Säcke sichtbar, Gruppe beenden
 
 - Eine Testgruppe galt nur als beendet, wenn alle Säcke «kontaminiert» oder «Test beendet» waren. Hatte ein Sack einen anderen Endstatus (verbraucht, aufgebraucht, verkauft, entsorgt, archiviert), blieb die Gruppe «laufend», obwohl der Sack in keiner Liste mehr stand. Diese Endstatus zählen jetzt auch als erledigt.

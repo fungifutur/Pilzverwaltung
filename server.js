@@ -9,7 +9,7 @@ let QRCode = null;
 try { ({ Pool } = require('pg')); } catch (_) { Pool = null; }
 try { QRCode = require('qrcode'); } catch (_) { QRCode = null; }
 
-const APP_VERSION = '1.5.124';
+const APP_VERSION = '1.5.125';
 const PORT = Number(process.env.PORT || 3000);
 const wooReconcileProgress = new Map();
 
@@ -53,7 +53,7 @@ const MIME = {
 
 const DEFAULT_DB = {
   dk: [], petri: [], lc: [], kb: [], mix: [], sub: [], harv: [], buckets: [], lots: [], goods: [], logs: [],
-  archive: [], minStocks: [], testGroups: [], masterCultures: [], productCatalog: [], storageLocations: [], stockTransactions: [], wooOrders: [], wooReservations: [], wooSyncLog: [], portalSales: [], productionRequests: [], personalTasks: [], personalTaskCategories: [], driedSpecies: [], protocolTopics: [], protocolEntries: [], contamDismissed: [], contamSettings: {}, masterCounters: {}
+  archive: [], minStocks: [], testGroups: [], testReports: [], masterCultures: [], productCatalog: [], storageLocations: [], stockTransactions: [], wooOrders: [], wooReservations: [], wooSyncLog: [], portalSales: [], productionRequests: [], personalTasks: [], personalTaskCategories: [], driedSpecies: [], protocolTopics: [], protocolEntries: [], contamDismissed: [], contamSettings: {}, masterCounters: {}
 };
 // Sammlungen, die der Server führt bzw. die der Browser nicht überschreiben darf.
 const SERVER_OWNED_KEYS = ['wooOrders', 'wooReservations', 'wooSyncLog', 'portalSales'];
@@ -441,6 +441,16 @@ function ensurePostgres() {
           next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
           last_error TEXT,
           processed_at TIMESTAMPTZ
+        )
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS app_test_report_files (
+          report_id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          mime TEXT NOT NULL DEFAULT 'application/octet-stream',
+          size INTEGER NOT NULL,
+          data BYTEA NOT NULL,
+          uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
       `);
       await pool.query(`CREATE INDEX IF NOT EXISTS app_webhook_queue_pending_idx ON app_webhook_queue(status, next_attempt_at)`);
@@ -2087,6 +2097,34 @@ async function handleApi(req, res) {
       const db=await readData();
       return sendJson(res,200,{ok:true,results,orders:db.wooOrders||[],reservations:db.wooReservations||[]});
     } catch(err){ return failJson(res,err,502,'Bestellungen konnten nicht abgeschlossen werden.'); }
+  }
+  if (url.pathname === '/api/test-reports/file') {
+    // Auswertungsdatei zu einer Testauswertung (liegt getrennt vom Datenbestand). GET ?id= lädt herunter, POST lädt hoch, DELETE entfernt.
+    const id = String(url.searchParams.get('id') || '').slice(0, 60);
+    const ALLOWED = { pdf:'application/pdf', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc:'application/msword', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv:'text/csv', txt:'text/plain', md:'text/markdown', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg' };
+    try {
+      if (req.method === 'GET') {
+        const r = await pool.query('SELECT name, mime, data FROM app_test_report_files WHERE report_id=$1', [id]);
+        if (!r.rows.length) return sendJson(res, 404, { error: 'Keine Auswertungsdatei vorhanden.' });
+        const f = r.rows[0];
+        res.writeHead(200, { 'Content-Type': f.mime, 'Content-Length': f.data.length, 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(f.name) });
+        return res.end(f.data);
+      }
+      if (req.method === 'DELETE') { await pool.query('DELETE FROM app_test_report_files WHERE report_id=$1', [id]); return sendJson(res, 200, { ok: true }); }
+      if (req.method !== 'POST') return sendJson(res, 405, { error: 'Nur GET, POST oder DELETE erlaubt.' });
+      const body = await readJson(req, 8 * 1024 * 1024);
+      const db = await readData();
+      if (!(db.testReports || []).some(r => r.id === id)) return sendJson(res, 404, { error: 'Auswertung nicht gefunden.' });
+      const name = String(body.name || '').replace(/[\\/\r\n]/g, '_').slice(0, 150);
+      const ext = (name.split('.').pop() || '').toLowerCase();
+      if (!name || !ALLOWED[ext]) return sendJson(res, 400, { error: 'Dateityp nicht erlaubt (erlaubt: PDF, Word, Excel, CSV, Text, Markdown, PNG, JPG).' });
+      const buf = Buffer.from(String(body.data || ''), 'base64');
+      if (!buf.length) return sendJson(res, 400, { error: 'Die Datei ist leer.' });
+      if (buf.length > 5 * 1024 * 1024) return sendJson(res, 413, { error: 'Die Datei ist grösser als 5 MB.' });
+      await pool.query(`INSERT INTO app_test_report_files(report_id,name,mime,size,data,uploaded_at) VALUES($1,$2,$3,$4,$5,now())
+        ON CONFLICT(report_id) DO UPDATE SET name=EXCLUDED.name, mime=EXCLUDED.mime, size=EXCLUDED.size, data=EXCLUDED.data, uploaded_at=now()`, [id, name, ALLOWED[ext], buf.length, buf]);
+      return sendJson(res, 200, { ok: true, file: { name, size: buf.length, uploadedAt: new Date().toISOString() } });
+    } catch (err) { return failJson(res, err, 500, 'Auswertungsdatei konnte nicht verarbeitet werden.'); }
   }
   if (url.pathname === '/api/woo/order-internal-note') {
     if (req.method !== 'POST') return sendJson(res,405,{error:'Nur POST erlaubt.'});
