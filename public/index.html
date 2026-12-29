@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Pilzverwaltung Serverversion 1.5.124</title>
+<title>Pilzverwaltung Serverversion 1.5.125</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f5f1;color:#1f2933}
@@ -139,7 +139,7 @@ nav button.top-link{font-weight:bold}
 <datalist id="strainAutocompleteList"></datalist>
 <datalist id="productAutocompleteList"></datalist>
 <header>
-<h1>Pilzverwaltung – Version 1.5.124</h1>
+<h1>Pilzverwaltung – Version 1.5.125</h1>
 <p class="muted">Server-Version: Daten werden zentral auf dem Server gespeichert.</p>
 </header>
 <div class="layout">
@@ -320,7 +320,9 @@ nav button.top-link{font-weight:bold}
 <div><button class="primary" onclick="tgdExport('csv')">Säcke als CSV</button> <button class="secondary" onclick="tgdExport('xlsx')">Säcke als Excel</button> <button class="secondary" onclick="tgdExport('groups')">Gruppen-Zusammenfassung (CSV)</button></div></div>
 <span id="tgdInfo" class="muted"></span>
 </div>
+<div id="testReportBar" class="card" style="display:none"></div>
 <div id="testGroupsDoneRows"></div>
+<div id="testReportsRows"></div>
 </section>
 
 <section id="testgroups" class="section">
@@ -1231,9 +1233,9 @@ async function ensureLogin(){
   }
   return test;
 }
-const demo={dk:[{id:'DK-2022-0017',strain:'Ganoderma sp.',type:'wild',source:'Wildklon',date:'2022-01-10',count:2,status:'fertig durchwachsen',place:'Zürichsee',coords:'47.35, 8.55',wood:'Buche'},{id:'DK-2026-0001',strain:'Pleurotus ostreatus',type:'gekauft',source:'Mycelia',date:'2026-05-12',count:4,status:'fertig durchwachsen'}],petri:[{id:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',date:'2026-05-02',status:'durchwachsen'}],lc:[{id:'LC-2026-0001',sourceType:'petri',sourceId:'PET-2026-0031',petri:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',date:'2026-05-06',volume:500,status:'fertig durchwachsen'}],kb:[{id:'KB-2026-0104',lc:'LC-2026-0001',petri:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',date:'2026-05-08',status:'im Kühlschrank'}],mix:[{id:'MIX-0001',name:'Buche + Kleie',ing:'Buchenspäne, Kleie, Wasser',water:62}],sub:[{id:'SUB-2026-0104-001',kb:'KB-2026-0104',petri:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',mix:'MIX-0001',sourceType:'kb',sourceId:'KB-2026-0104',status:'am durchwachsen',date:'2026-05-19',weight:5.8,water:62}],harv:[],buckets:[{id:'EIM-2026-0001',product:'Ganoderma getrocknet',date:'2026-05-20',qty:1000,unit:'g',status:'lagernd',note:'Test-Eimer'}],lots:[],goods:[],logs:[],archive:[],minStocks:[],testGroups:[],masterCultures:[],masterCounters:{}};
+const demo={dk:[{id:'DK-2022-0017',strain:'Ganoderma sp.',type:'wild',source:'Wildklon',date:'2022-01-10',count:2,status:'fertig durchwachsen',place:'Zürichsee',coords:'47.35, 8.55',wood:'Buche'},{id:'DK-2026-0001',strain:'Pleurotus ostreatus',type:'gekauft',source:'Mycelia',date:'2026-05-12',count:4,status:'fertig durchwachsen'}],petri:[{id:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',date:'2026-05-02',status:'durchwachsen'}],lc:[{id:'LC-2026-0001',sourceType:'petri',sourceId:'PET-2026-0031',petri:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',date:'2026-05-06',volume:500,status:'fertig durchwachsen'}],kb:[{id:'KB-2026-0104',lc:'LC-2026-0001',petri:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',date:'2026-05-08',status:'im Kühlschrank'}],mix:[{id:'MIX-0001',name:'Buche + Kleie',ing:'Buchenspäne, Kleie, Wasser',water:62}],sub:[{id:'SUB-2026-0104-001',kb:'KB-2026-0104',petri:'PET-2026-0031',dk:'DK-2022-0017',strain:'Ganoderma sp.',mix:'MIX-0001',sourceType:'kb',sourceId:'KB-2026-0104',status:'am durchwachsen',date:'2026-05-19',weight:5.8,water:62}],harv:[],buckets:[{id:'EIM-2026-0001',product:'Ganoderma getrocknet',date:'2026-05-20',qty:1000,unit:'g',status:'lagernd',note:'Test-Eimer'}],lots:[],goods:[],logs:[],archive:[],minStocks:[],testGroups:[],testReports:[],masterCultures:[],masterCounters:{}};
 let db=JSON.parse(JSON.stringify(demo));
-['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','protocolTopics','protocolEntries'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
+['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','testReports','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','protocolTopics','protocolEntries'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
 if(!db.masterCounters || typeof db.masterCounters !== 'object' || Array.isArray(db.masterCounters)) db.masterCounters={};
 if(!db.skuDefaultLocations || typeof db.skuDefaultLocations!=='object' || Array.isArray(db.skuDefaultLocations)) db.skuDefaultLocations={};
 async function loadServerData(){
@@ -1269,7 +1271,7 @@ async function pollLiveUpdates(){
     db=fresh;
     DATA_VERSION=r.headers.get('X-Data-Version')||DATA_VERSION;
     await refreshServerStock();
-    ['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','protocolTopics','protocolEntries'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
+    ['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','testReports','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','protocolTopics','protocolEntries'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
     if(!db.masterCounters || typeof db.masterCounters !== 'object' || Array.isArray(db.masterCounters)) db.masterCounters={};
     LIVE_UPDATED_AT=next;
     ensureWooSyncSettings(); ensureCatalogState(); normalizeWarningSettings();
@@ -1287,7 +1289,7 @@ async function pollLiveUpdates(){
   finally{ LIVE_POLL_BUSY=false; }
 }
 function startLiveUpdates(){ setInterval(pollLiveUpdates,5000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') pollLiveUpdates(); }); }
-const DB_ARRAY_KEYS=['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','contamDismissed','protocolTopics','protocolEntries'];
+const DB_ARRAY_KEYS=['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','testReports','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','contamDismissed','protocolTopics','protocolEntries'];
 // Speichert den ganzen Datenbestand. Der Server prüft den mitgesendeten Datenstand (409 bei veraltetem Stand)
 // und verlangt für Massenlöschungen (Reset) das Admin-Passwort (403 ADMIN_CONFIRM_REQUIRED).
 // Bestellungen, Reservierungen und Sync-Protokoll gehören dem Server (er ersetzt sie beim Speichern ohnehin); sie werden nicht mehr hochgeladen. Das spart pro Speichern rund 1 MB.
@@ -1363,7 +1365,7 @@ async function initApp(){
   await loadServerData();
   const split1000Changed=normalize1000DowelPacks();
   if(split1000Changed) await save();
-  ['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','protocolTopics','protocolEntries'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
+  ['dk','petri','lc','kb','mix','sub','harv','buckets','lots','goods','logs','archive','minStocks','testGroups','testReports','masterCultures','productCatalog','storageLocations','stockTransactions','wooOrders','wooReservations','wooSyncLog','productionRequests','personalTasks','driedSpecies','protocolTopics','protocolEntries'].forEach(k=>{ if(!Array.isArray(db[k])) db[k]=[]; });
   if(!db.masterCounters || typeof db.masterCounters !== 'object' || Array.isArray(db.masterCounters)) db.masterCounters={};
   ensureWooSyncSettings();
   ensureCatalogState();
@@ -7056,7 +7058,7 @@ async function restoreServerBackup(id){
 let dkImportPreviewData = [];
 
 function freshEmptyDb(){
-  return {dk:[],petri:[],lc:[],kb:[],mix:[],sub:[],harv:[],buckets:[],lots:[],goods:[],logs:[],archive:[],minStocks:[],testGroups:[],masterCultures:[],masterCounters:{},warningSettings:defaultWarningSettings()};
+  return {dk:[],petri:[],lc:[],kb:[],mix:[],sub:[],harv:[],buckets:[],lots:[],goods:[],logs:[],archive:[],minStocks:[],testGroups:[],testReports:[],masterCultures:[],masterCounters:{},warningSettings:defaultWarningSettings()};
 }
 
 function excelSerialToIso(v){
@@ -7235,7 +7237,7 @@ async function completeDatabaseReset(){
 async function productionReset(){
   if(!confirm('Produktionsreset ausführen? DK, Petri und Master bleiben erhalten; LC, KB, Substrate, Eimer, Lots, Dübel, Spritzen, Holz, Ernten und Testgruppen werden gelöscht.')) return;
   await createServerBackup().catch(()=>{});
-  ['lc','kb','sub','harv','buckets','lots','goods','logs','testGroups'].forEach(k=>db[k]=[]);
+  ['lc','kb','sub','harv','buckets','lots','goods','logs','testGroups','testReports'].forEach(k=>db[k]=[]);
   archiveLog('system','Produktionsreset','Produktionsdaten gelöscht','DK, Petri und Master wurden behalten.');
   rebuildMasterCounters();
   await save();
@@ -7495,11 +7497,11 @@ function testGroupCardHtml(g){
 }
 function tgdGroups(){
   const sel=el('tgdStrain')?.value||'';
-  return (db.testGroups||[]).filter(testGroupDone).map(g=>({g,strain:testGroupStrain(g)})).filter(x=>!sel||x.strain===sel);
+  return (db.testGroups||[]).filter(g=>testGroupDone(g)&&!testReportOf(g.id)).map(g=>({g,strain:testGroupStrain(g)})).filter(x=>!sel||x.strain===sel);
 }
 function renderTestGroupsDone(){
   if(!el('testGroupsDoneRows')) return;
-  const all=(db.testGroups||[]).filter(testGroupDone).map(g=>({g,strain:testGroupStrain(g)}));
+  const all=(db.testGroups||[]).filter(g=>testGroupDone(g)&&!testReportOf(g.id)).map(g=>({g,strain:testGroupStrain(g)}));
   const strains=[...new Set(all.map(x=>x.strain))].sort((a,b)=>a.localeCompare(b,'de'));
   const f=el('tgdStrain'); const cur=f.value;
   const html='<option value="">Alle Pilzarten</option>'+strains.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
@@ -7511,12 +7513,13 @@ function renderTestGroupsDone(){
   setHTML('testGroupsDoneRows',Object.keys(byStrain).sort((a,b)=>a.localeCompare(b,'de')).map(t=>{
     const gs=byStrain[t].slice().sort((a,b)=>String(b.id).localeCompare(String(a.id)));
     const tot=gs.reduce((a,g)=>{const st=testGroupStats(g.id);a.started+=st.started;a.contam+=st.contam;a.w+=st.totalWeight;a.cw+=st.cleanWeight;a.usable+=st.usable;return a;},{started:0,contam:0,w:0,cw:0,usable:0});
-    return `<h3 style="margin:18px 0 4px">${esc(t)} <span class="muted">· ${gs.length} Testgruppe${gs.length===1?'':'n'} · ${tot.started} Säcke · ${tot.contam} Konti · Ertrag ${Math.round(tot.w)} g (bereinigt ${Math.round(tot.cw)} g${tot.usable?`, Ø ${Math.round(tot.cw/tot.usable*10)/10} g/Sack`:''})</span></h3>`+gs.map(testGroupCardHtml).join('');
-  }).join('')||'<div class="card"><span class="muted">Noch keine beendeten Testgruppen.</span></div>');
+    return `<h3 style="margin:18px 0 4px">${esc(t)} <span class="muted">· ${gs.length} Testgruppe${gs.length===1?'':'n'} · ${tot.started} Säcke · ${tot.contam} Konti · Ertrag ${Math.round(tot.w)} g (bereinigt ${Math.round(tot.cw)} g${tot.usable?`, Ø ${Math.round(tot.cw/tot.usable*10)/10} g/Sack`:''})</span></h3>`+gs.map(g=>`<div style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="tr-chk" data-gid="${esc(g.id)}" ${trSelected.has(g.id)?'checked':''} onchange="trToggle(this.dataset.gid,this.checked)" style="width:auto;margin-top:18px" title="Für Auswertung auswählen"><div style="flex:1">${testGroupCardHtml(g)}</div></div>`).join('');
+  }).join('')||'<div class="card"><span class="muted">Noch keine beendeten Testgruppen ohne Auswertung.</span></div>');
+  renderTestReports();
 }
-function tgdRows(){
+function tgdRows(list){
   const rows=[]; let maxH=0;
-  tgdGroups().sort((a,b)=>a.strain.localeCompare(b.strain,'de')||String(a.g.id).localeCompare(String(b.g.id))).forEach(({g,strain})=>{
+  (list||tgdGroups()).sort((a,b)=>a.strain.localeCompare(b.strain,'de')||String(a.g.id).localeCompare(String(b.g.id))).forEach(({g,strain})=>{
     (db.sub||[]).filter(s=>s.testId===g.id).sort((a,b)=>String(a.id).localeCompare(String(b.id))).forEach(s=>{
       const hs=(db.harv||[]).filter(h=>h.sub===s.id).sort((a,b)=>(+a.no||0)-(+b.no||0));
       maxH=Math.max(maxH,hs.length);
@@ -7533,15 +7536,89 @@ function tgdRows(){
   });
   return {head,data};
 }
-function tgdGroupRows(){
+function tgdGroupRows(list){
   const head=['Pilzart','Testgruppe','Testname','Beschreibung','Substrat','Gestartet','Konti','Konti %','Auswertbar','Ertrag brutto g','Ertrag bereinigt g','Ø bereinigt pro Sack g','Ø Tage bis Fruchtungsraum','Ø Tage bis 1. Ernte','Ø Tage 1.–2. Ernte'];
-  const data=tgdGroups().sort((a,b)=>a.strain.localeCompare(b.strain,'de')||String(a.g.id).localeCompare(String(b.g.id))).map(({g,strain})=>{const st=testGroupStats(g.id);return [strain,g.id,g.name||'',g.desc||'',by('mix',g.mix).name||g.mix||'',st.started,st.contam,st.contamPct,st.usable,st.totalWeight,st.cleanWeight,st.avgWeightClean,st.daysToFruiting??'',st.daysToFirst??'',st.daysFirstSecond??''];});
+  const data=(list||tgdGroups()).sort((a,b)=>a.strain.localeCompare(b.strain,'de')||String(a.g.id).localeCompare(String(b.g.id))).map(({g,strain})=>{const st=testGroupStats(g.id);return [strain,g.id,g.name||'',g.desc||'',by('mix',g.mix).name||g.mix||'',st.started,st.contam,st.contamPct,st.usable,st.totalWeight,st.cleanWeight,st.avgWeightClean,st.daysToFruiting??'',st.daysToFirst??'',st.daysFirstSecond??''];});
   return {head,data};
 }
-function tgdExport(kind){
-  const {head,data}=kind==='groups'?tgdGroupRows():tgdRows();
+// ===== Auswertungen: beendete Testgruppen zusammenfassen, Auswertungsdatei hochladen, archivieren =====
+const trSelected=new Set();
+function testReportOf(gid){ return (db.testReports||[]).find(r=>(r.groupIds||[]).includes(gid))||null; }
+function trToggle(gid,on){ if(on) trSelected.add(gid); else trSelected.delete(gid); renderTestReportBar(); }
+function renderTestReportBar(){
+  const bar=el('testReportBar'); if(!bar) return;
+  const n=[...trSelected].filter(id=>by('testGroups',id).id).length;
+  if(!n){ bar.style.display='none'; return; }
+  bar.style.display='';
+  const keep=el('trName')?el('trName').value:'';
+  bar.innerHTML=`<strong>${n} Testgruppe${n===1?'':'n'} ausgewählt</strong> <input id="trName" placeholder="Name der Auswertung (z. B. Austernpilz Substratmischungen)" style="max-width:380px;display:inline-block;margin:0 8px"> <button class="primary" onclick="trCreate()">Zu Auswertung zusammenfassen</button> <button class="secondary" onclick="trSelected.clear();renderTestGroupsDone();renderTestReportBar()">Auswahl aufheben</button>`;
+  el('trName').value=keep;
+}
+function trCreate(){
+  const ids=[...trSelected].filter(id=>by('testGroups',id).id&&!testReportOf(id));
+  const name=(el('trName').value||'').trim();
+  if(!ids.length) return alert('Keine Testgruppen ausgewählt.');
+  if(!name) return alert('Bitte einen Namen für die Auswertung eingeben.');
+  if(!Array.isArray(db.testReports)) db.testReports=[];
+  db.testReports.push({id:next('AUS',db.testReports),name,groupIds:ids,created:today(),archived:false,file:null});
+  trSelected.clear(); save('Auswertung angelegt.');
+}
+function trGroupInfo(g){ const st=testGroupStats(g.id); return `${esc(g.id)} ${esc(g.name||'')} <span class="muted">(${esc(testGroupStrain(g))} · ${st.started} Säcke · ${st.contam} Konti · ${Math.round(st.totalWeight)} g)</span>`; }
+function trCardHtml(r){
+  const gs=(r.groupIds||[]).map(id=>by('testGroups',id)).filter(g=>g&&g.id);
+  const f=r.file;
+  const fileHtml=f?`Auswertung: <strong>${esc(f.name)}</strong> <span class="muted">(${Math.round((f.size||0)/1024)} KB, ${esc(String(f.uploadedAt||'').slice(0,10))})</span> <button class="secondary" onclick="trDownload('${esc(r.id)}')">Herunterladen</button> ${r.archived?'':`<button class="secondary" onclick="trRemoveFile('${esc(r.id)}')">Datei entfernen</button>`}`:(r.archived?'<span class="muted">Keine Auswertungsdatei hochgeladen.</span>':'<span class="muted">Noch keine Auswertungsdatei.</span>');
+  return `<div class="card" style="box-shadow:none;margin:8px 0"><strong>${esc(r.id)}</strong> ${esc(r.name)} <span class="muted">· ${gs.length} Testgruppe${gs.length===1?'':'n'} · erstellt ${esc(r.created||'')}${r.archived?' · archiviert '+esc(r.archivedAt||''):''}</span>
+  <ul style="margin:6px 0 6px 18px">${gs.map(g=>`<li>${trGroupInfo(g)}${r.archived?'':` <a href="#" onclick="trRemoveGroup('${esc(r.id)}','${esc(g.id)}');return false" class="muted">entfernen</a>`}</li>`).join('')}</ul>
+  <div>${fileHtml}</div>
+  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+  <button class="secondary" onclick="tgdExport('csv','${esc(r.id)}')">Säcke als CSV</button><button class="secondary" onclick="tgdExport('groups','${esc(r.id)}')">Gruppen als CSV</button>
+  ${r.archived?`<button class="secondary" onclick="trArchive('${esc(r.id)}',false)">Zurückholen</button>`:`<label class="secondary" style="cursor:pointer;display:inline-block;padding:8px 12px;border:1px solid #ccc;border-radius:8px">Auswertung hochladen<input type="file" accept=".pdf,.docx,.doc,.xlsx,.csv,.txt,.md,.png,.jpg,.jpeg" style="display:none" onchange="trUpload('${esc(r.id)}',this)"></label><button class="primary" onclick="trArchive('${esc(r.id)}',true)">Archivieren</button><button class="secondary" onclick="trDelete('${esc(r.id)}')">Auswertung auflösen</button>`}
+  </div></div>`;
+}
+function renderTestReports(){
+  const box=el('testReportsRows'); if(!box) return;
+  const act=(db.testReports||[]).filter(r=>!r.archived), arch=(db.testReports||[]).filter(r=>r.archived);
+  let h='';
+  if(act.length) h+='<h3 style="margin:18px 0 4px">Auswertungen</h3>'+act.slice().reverse().map(trCardHtml).join('');
+  if(arch.length) h+=`<details style="margin-top:18px"><summary><strong>Archivierte Auswertungen (${arch.length})</strong></summary>${arch.slice().reverse().map(trCardHtml).join('')}</details>`;
+  setHTML('testReportsRows',h);
+  renderTestReportBar();
+}
+function trRemoveGroup(rid,gid){ const r=by('testReports',rid); r.groupIds=(r.groupIds||[]).filter(x=>x!==gid); if(!r.groupIds.length&&!r.file){ db.testReports=db.testReports.filter(x=>x.id!==rid); } save('Testgruppe aus Auswertung entfernt.'); }
+function trArchive(rid,on){ const r=by('testReports',rid); if(on&&!confirm('«'+r.name+'» archivieren? Die Testgruppen verschwinden aus «Testgruppen beendet» und stehen nur noch unter «Archivierte Auswertungen».')) return; r.archived=on; r.archivedAt=on?today():''; save(on?'Auswertung archiviert.':'Auswertung zurückgeholt.'); }
+async function trDelete(rid){
+  const r=by('testReports',rid); if(!confirm('Auswertung «'+r.name+'» auflösen? Die Testgruppen erscheinen wieder einzeln in der Liste; eine hochgeladene Datei wird gelöscht.')) return;
+  try{ await fetch('/api/test-reports/file?id='+encodeURIComponent(rid),{method:'DELETE',headers:apiHeaders()}); }catch(_e){}
+  db.testReports=db.testReports.filter(x=>x.id!==rid); save('Auswertung aufgelöst.');
+}
+async function trUpload(rid,input){
+  const file=input.files&&input.files[0]; input.value=''; if(!file) return;
+  if(file.size>5*1024*1024) return alert('Die Datei ist grösser als 5 MB.');
+  try{
+    const buf=new Uint8Array(await file.arrayBuffer()); let bin=''; for(let i=0;i<buf.length;i+=0x8000) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
+    const r=await fetch('/api/test-reports/file?id='+encodeURIComponent(rid),{method:'POST',headers:apiHeaders({'Content-Type':'application/json'}),body:JSON.stringify({name:file.name,data:btoa(bin)})});
+    const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'Upload fehlgeschlagen.');
+    by('testReports',rid).file=d.file; save('Auswertung hochgeladen.');
+  }catch(e){ alert(e.message||e); }
+}
+async function trDownload(rid){
+  try{
+    const r=await fetch('/api/test-reports/file?id='+encodeURIComponent(rid),{headers:apiHeaders()});
+    if(!r.ok){ const d=await r.json().catch(()=>({})); throw new Error(d.error||'Download fehlgeschlagen.'); }
+    const blob=await r.blob(); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(by('testReports',rid).file||{}).name||'auswertung'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  }catch(e){ alert(e.message||e); }
+}
+async function trRemoveFile(rid){
+  if(!confirm('Auswertungsdatei entfernen?')) return;
+  try{ await fetch('/api/test-reports/file?id='+encodeURIComponent(rid),{method:'DELETE',headers:apiHeaders()}); }catch(_e){}
+  by('testReports',rid).file=null; save('Datei entfernt.');
+}
+function tgdExport(kind,reportId){
+  const rep=reportId?by('testReports',reportId):null; const list=rep?(rep.groupIds||[]).map(id=>by('testGroups',id)).filter(g=>g&&g.id).map(g=>({g,strain:testGroupStrain(g)})):null;
+  const {head,data}=kind==='groups'?tgdGroupRows(list):tgdRows(list);
   if(!data.length) return alert('Keine beendeten Testgruppen zum Exportieren.');
-  let blob,name='testgruppen-'+(kind==='groups'?'gruppen-':'saecke-')+today();
+  let blob,name=(rep?'auswertung-'+String(rep.name||rep.id).replace(/[^\w\-äöüÄÖÜ]+/g,'_')+'-':'testgruppen-')+(kind==='groups'?'gruppen-':'saecke-')+today();
   if(kind==='xlsx'){ blob=xlsxBlob('Testgruppen',head,data.map(r=>r.map(v=>v??'')),head.map((h,i)=>i<5?22:14)); name+='.xlsx'; }
   else {
     const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
@@ -7621,7 +7698,7 @@ function driedSalesExport(kind){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
-function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.124'; }
+function updateAdminVersionEcho(){ const n=el('adminUpdateVersion'); if(n) n.textContent='1.5.125'; }
 
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='pilzverwaltung_serverdaten.json';a.click()}
 initApp().catch(e=>{ if(e?.code!=='DEVICE_BLOCKED') console.error('Initialisierung fehlgeschlagen',e); });

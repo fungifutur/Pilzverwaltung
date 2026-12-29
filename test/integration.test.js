@@ -48,7 +48,7 @@ const wooOrder = (id, status, items = [{ id: id * 10, name: 'Körnerbrut', sku: 
 });
 const until = async (fn, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('Zeitüberschreitung'); await new Promise(r => setTimeout(r, 100)); } };
 
-describe('Pilzverwaltung 1.5.124 gegen PostgreSQL', { skip }, () => {
+describe('Pilzverwaltung 1.5.125 gegen PostgreSQL', { skip }, () => {
   let server, serverLog = '', pg, db, wooServer, wooStock = {}, wooFail = false, wooOrdersProcessing = [];
   const A = new Browser('10.0.0.1');      // Hauptgerät
   const B = new Browser('10.0.0.2');      // zweites Gerät
@@ -613,6 +613,24 @@ describe('Pilzverwaltung 1.5.124 gegen PostgreSQL', { skip }, () => {
     assert.equal(r.status, 200); assert.equal(r.json.prevVersion, v0); assert.notEqual(r.json.version, v0);
     assert.equal((await A.req('GET', '/api/data')).headers.get('x-data-version'), r.json.version);
     assert.equal((await A.req('POST', '/api/personal-tasks', { raw: 'nix' })).status, 400);
+  });
+
+  it('Testauswertung: Datei hochladen, herunterladen, falscher Typ und Löschen', async () => {
+    const a = await A.req('GET', '/api/data'); const doc = a.json;
+    doc.testReports = [{ id: 'AUS-T-1', name: 'Testauswertung', groupIds: [], created: '2026-12-29', archived: false, file: null }];
+    const save = await A.req('POST', '/api/data', { body: doc, headers: { 'x-data-version': a.headers.get('x-data-version') } });
+    assert.equal(save.status, 200);
+    assert.equal((await A.req('GET', '/api/data')).json.testReports.length, 1, 'testReports bleibt im Datenbestand');
+    const content = 'Auswertung ÄÖÜ\nzeile 2';
+    const up = await A.req('POST', '/api/test-reports/file?id=AUS-T-1', { body: { name: 'auswertung.txt', data: Buffer.from(content).toString('base64') } });
+    assert.equal(up.status, 200); assert.equal(up.json.file.name, 'auswertung.txt');
+    const down = await A.req('GET', '/api/test-reports/file?id=AUS-T-1');
+    assert.equal(down.status, 200); assert.equal(down.text, content);
+    assert.match(down.headers.get('content-disposition'), /attachment/);
+    assert.equal((await A.req('POST', '/api/test-reports/file?id=AUS-T-1', { body: { name: 'x.exe', data: 'AAAA' } })).status, 400, 'unerlaubter Dateityp');
+    assert.equal((await A.req('POST', '/api/test-reports/file?id=NIX', { body: { name: 'a.txt', data: 'AAAA' } })).status, 404, 'unbekannte Auswertung');
+    assert.equal((await A.req('DELETE', '/api/test-reports/file?id=AUS-T-1')).status, 200);
+    assert.equal((await A.req('GET', '/api/test-reports/file?id=AUS-T-1')).status, 404);
   });
 
   it('Lieferportal: Ausbuchung von Dörrpilz-Lots nach SKU (FIFO, idempotent, Warnung bei zu wenig Bestand)', async () => {
